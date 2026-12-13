@@ -2,6 +2,12 @@
 
 **The exact solvers compile. The two full bit-time theorems remain open.** Both formalizations start with the requested running-time statement. The project proves the reductions to local implementation obligations. It also proves unrestricted correctness of two coordinate solvers and verifies a shared randomized lattice-search subroutine.
 
+## Verification status
+
+The [audited snapshot](https://github.com/btletwin/ip/tree/74f25b5c3c3adc0398d947c757659ea09d9f66d0) is also available as a [ZIP](IntegerProgramming-Lean.zip). Its [verification transcript](verification.txt) covers 115 project modules and 52 regression tests.
+
+The working tree adds 29 files in [Geometry/IPGeometry](Geometry/IPGeometry) outside the audited import list. Of those, 21 compiled individually, including [OptimizerRange](Geometry/IPGeometry/OptimizerRange.lean) and [RetainingMove](Geometry/IPGeometry/RetainingMove.lean). Eight remain unverified and may fail to compile. They are `AdaptiveMain`, `AdaptiveSearch`, `CellIntegral`, `CellVariation`, `DensityLower`, `Stability`, `TraceCone` and `Voronoi`. Running `./check.sh` checks the imported project and its tests. It does not check these 29 additional files.
+
 ## Start here
 
 [IPGeometry.Goal](Geometry/IPGeometry.lean) requests both algorithms with a uniform single-exponential clock. [IPGeometry.CoveringGoals](Geometry/IPGeometry.lean) records the two geometric prerequisites. [IP.main](IP.lean) proves the unconditional guarantees currently available for the executable coordinate solvers. [IP.answers](IP.lean) extracts the decision, witness and optimization specifications from those guarantees.
