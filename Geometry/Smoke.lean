@@ -1,4 +1,4 @@
-import IPGeometry.SearchMain
+import IPGeometry.IntegerPhase
 import IPGeometry.PiBounds
 
 /-! Small executable checks, independent of the proof audit. -/
@@ -27,5 +27,16 @@ def pivot : IP.LatticeSearch.Move 2 := ⟨fun _ => 1,0⟩
 #guard minimum 4 unitLine unitLine unitLine (samplePoint 0) == 1/9
 #guard Estimator.compute 4 unitLine unitLine samplePoint == 1/9
 #guard 3 < PiBounds.estimate 100 ∧ PiBounds.estimate 100 < 22/7
+
+#guard Search.confidence 5 8 == 9
+#guard Search.wordLength 3 2 5 0 == 0
+#guard Search.wordLength 2 1 3 4 == 4 * Estimator.coinCount 2 1 8
+#guard Search.state 2 3 1 0 unitLine [] 0 0 == 1
+
+def diagonal : Fin 2 → Fin 2 → ℤ := ![![3,0],![0,-4]]
+#guard Search.lengthBits diagonal == 5
+#guard Search.dualTable diagonal 1 1 == -1/4
+#guard Search.rounds 2 (Search.lengthBits diagonal) == 69
+#guard Search.inputBits diagonal 4 == 69 * Estimator.coinCount 2 69 13
 
 end SearchSmoke

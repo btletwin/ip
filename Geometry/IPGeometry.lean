@@ -1,8 +1,7 @@
 import IPGeometry.GaussianMain
 import IPGeometry.MultipleRecursionMain
 import IPGeometry.CoveringMain
-import IPGeometry.SearchMain
-import IPGeometry.SampleSize
+import IPGeometry.IntegerPhase
 import IPGeometry.PhasePrefix
 import IPGeometry.Acceptance
 import IPGeometry.CountingBranch
@@ -28,7 +27,8 @@ tolerances. Both existential implementation problems remain open.
 
 The independent unconditional theorems for the two exact coordinate
 solvers are in the root package, beginning at IP.main. The shared
-executable value estimator and index-two selector begin at Search.main.
+lattice phase begins at Search.integer_phase. Read Density.main
+for the determinant guarantee and Density.DimensionFree for the target.
 -/
 
 namespace IPGeometry

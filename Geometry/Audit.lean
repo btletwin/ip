@@ -1,5 +1,6 @@
 import IP
 import Lean.Util.CollectAxioms
+import Lean.Util.Path
 import Lean.Elab.Command
 import IPGeometry
 
@@ -24,6 +25,40 @@ import IPGeometry
 #check IPGeometry.Relaxation.interior_of_real
 #check IPGeometry.QueryScale.relaxed_index_bound
 #check IPGeometry.QueryScale.width_bound
+#check IPGeometry.Search.integer_phase
+#print axioms IPGeometry.Search.integer_phase
+#check IPGeometry.Search.inputBits_bound
+#check IPGeometry.Search.lengthBits_le
+#check IPGeometry.Search.phase
+#print IPGeometry.Search.PhaseResult
+#print IPGeometry.Search.Drop
+#check IPGeometry.Search.phase_drop
+#check IPGeometry.Search.rounds_large
+#check IPGeometry.Saturation.exists_basis
+#check IPGeometry.Saturation.mono
+#check IPGeometry.Forms.short_rank
+#check IPGeometry.Search.adaptive
+#print IPGeometry.Search.Retained
+#print IPGeometry.Search.Descendant
+#check IPGeometry.Search.wordLength_bound
+#print axioms IPGeometry.Search.adaptive
+#check IPGeometry.Density.main
+#print IPGeometry.Density.Estimate
+#print IPGeometry.Density.DimensionFree
+#check IPGeometry.Density.of_stable
+#print axioms IPGeometry.Density.main
+#check IPGeometry.Density.lower
+#check IPGeometry.Density.normalized_isotropic
+#check IPGeometry.OptimizerRange.main
+#check IPGeometry.Forms.cell_fundamental
+#check IPGeometry.Forms.cell_integral
+#check IPGeometry.Forms.variation_limit
+#check IPGeometry.Forms.cell_isotropic
+#check IPGeometry.Forms.short_span
+#check IPGeometry.DualMove.retaining_move
+#check IPGeometry.DualMove.primal_volume
+#check IPGeometry.CoveringProblems.Isotropic.rounding_cover
+#check IPGeometry.CoveringProblems.standard_stable
 #check IPGeometry.Search.main
 #check IPGeometry.Search.value_bound
 #print IPGeometry.Search.Good
@@ -89,6 +124,13 @@ run_cmd do
   let env ← getEnv
   let modules := (env.header.moduleNames.zip env.header.moduleData).filter
     fun (name, _) => (`IP).isPrefixOf name || (`IPGeometry).isPrefixOf name
+  -- Fail if a new source file has silently fallen outside the audited imports.
+  for (dir, root) in [("../IP", `IP), ("IPGeometry", `IPGeometry)] do
+    forEachModuleInDir dir fun suffix => do
+      let mod := root ++ suffix
+      unless env.header.moduleNames.contains mod do
+        throwError m!"The audit does not import {mod}"
+  logInfo "The audit imports every library source file."
   let names := modules.flatMap (fun (_, data) => data.constNames)
   let (_, result) := (((names.forM CollectAxioms.collect).run env).run {})
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]

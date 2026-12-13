@@ -37,8 +37,9 @@ Build completed successfully (36 jobs).
 'IP.Encoding.decodeOutput_iff' depends on axioms: [propext, Quot.sound]
 Checked dependencies of 2950 declarations in 34 project modules. Only standard Lean axioms occur.
 All solver regressions passed.
-✔ [2733/2734] Built IPGeometry (27s)
-Build completed successfully (2734 jobs).
+✔ [2791/2793] Built IPGeometry.IntegerPhase (16s)
+✔ [2792/2793] Built IPGeometry (13s)
+Build completed successfully (2793 jobs).
 IP.main {n : ℕ} (p : IP.Rational.System n) (c : IP.Rational.Coeff n) :
   IP.Guarantees p c (IP.Recovery.run IP.Gaussian.decideBox p c) ∧
     IP.Guarantees p c (IP.Recovery.run IP.Nested.decideBox p c)
@@ -108,6 +109,189 @@ IPGeometry.Relaxation.interior_of_real {n : ℕ} {q : IP.System n} {B : ℕ} {x 
 IPGeometry.QueryScale.relaxed_index_bound {n : ℕ} (cfg : IPGeometry.GaussianTree.Parameters) (q : IP.System n) (B : ℕ) :
   IPGeometry.QueryScale.index cfg n (B + 1) ≤ n + IP.Recovery.queryBits q B + 4
 IPGeometry.QueryScale.width_bound {n : ℕ} (q : IP.System n) (B : ℕ) : 2 * B + 2 ≤ 2 ^ (n + IP.Recovery.queryBits q B)
+IPGeometry.Search.integer_phase {m : ℕ} {d : IPGeometry.DualMove.Basis m} (hm : 0 < m) (A : Fin m → Fin m → ℤ)
+  (hd : ∀ (i j : Fin m), d i j = ↑(A i j)) (k : ℕ) :
+  (IPGeometry.Sampling.rejects (IPGeometry.Search.inputBits A k) fun w =>
+          ¬IPGeometry.Search.PhaseResult (IPGeometry.Search.dualTable A) (IPGeometry.DualMove.dualBasis d)
+              (IPGeometry.Search.lengthBits A) k w).length *
+      2 ^ k ≤
+    2 ^ IPGeometry.Search.inputBits A k
+'IPGeometry.Search.integer_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+IPGeometry.Search.inputBits_bound {m : ℕ} (A : Fin m → Fin m → ℤ) (k : ℕ) :
+  have i := IPGeometry.Search.rounds m (IPGeometry.Search.lengthBits A);
+  IPGeometry.Search.inputBits A k ≤ i * (2 ^ 35 * (m + i + (k + (i + 1)) + 2) ^ 7)
+IPGeometry.Search.lengthBits_le {m : ℕ} {A : Fin m → Fin m → ℤ} {L : ℕ} (h : ∀ (i j : Fin m), (A i j).natAbs ≤ 2 ^ L) :
+  IPGeometry.Search.lengthBits A ≤ (m + L) * 2 + 1
+IPGeometry.Search.phase {m L : ℕ} {e : IPGeometry.DualMove.Basis m} {A : IPGeometry.RationalCost.Entries m} (hm : 0 < m)
+  (ha : IPGeometry.Search.Represents A e) (he : IPGeometry.Search.Separated e) (hl : IPGeometry.Search.LengthBound e L)
+  (k : ℕ) :
+  (IPGeometry.Sampling.rejects (IPGeometry.Search.phaseBits m L k) fun w =>
+          ¬IPGeometry.Search.PhaseResult A e L k w).length *
+      2 ^ k ≤
+    2 ^ IPGeometry.Search.phaseBits m L k
+def IPGeometry.Search.PhaseResult : {m : ℕ} →
+  IPGeometry.RationalCost.Entries m → IPGeometry.DualMove.Basis m → ℕ → ℕ → IP.BitMachine.Bits → Prop :=
+fun {m} A e L k w =>
+  IPGeometry.Density.nd (IPGeometry.DualMove.dualBasis e) ≤
+      √↑m * IPGeometry.Forms.ballConstant * IPGeometry.Density.tau e ∨
+    ∃ f,
+      IPGeometry.Search.Represents (IPGeometry.Search.endpoint A L k w) f ∧
+        IPGeometry.Search.Descendant e f (IPGeometry.Search.rounds m L) ∧
+          IPGeometry.Search.Drop e f (2 ^ IPGeometry.Search.radiusBits m L) (4 / 5 * IPGeometry.Forms.fullValue e)
+def IPGeometry.Search.Drop : {m : ℕ} → IPGeometry.DualMove.Basis m → IPGeometry.DualMove.Basis m → ℝ → ℝ → Prop :=
+fun {m} e f T v =>
+  let S := IPGeometry.Search.shortSpace f T;
+  let n := Module.finrank ℝ ↥S;
+  0 < n ∧
+    n < m ∧
+      ∃ u P,
+        IPGeometry.Forms.OrthonormalRows P ∧
+          LinearMap.range (IPGeometry.SectionMap.lift P) = S ∧
+            ⇑(IPGeometry.SectionMap.lift P) '' ↑(IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis u)) =
+                {x | x ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis e) ∧ x ∈ S} ∧
+              IPGeometry.Search.Separated u ∧ v ≤ IPGeometry.Forms.fullValue u
+IPGeometry.Search.phase_drop {m : ℕ} {e f : IPGeometry.DualMove.Basis m} {T v : ℝ} {i : ℕ} (hm : 0 < m)
+  (he : IPGeometry.Search.Separated e) (ht : 1 ≤ T)
+  (hlarge : (↑m * T) ^ m < 2 ^ i * IPGeometry.DualMove.detAbs (IPGeometry.DualMove.dualBasis e))
+  (hd : IPGeometry.Search.Descendant e f i) (hs : IPGeometry.Search.HasSection f T v) : IPGeometry.Search.Drop e f T v
+IPGeometry.Search.rounds_large {m : ℕ} {e : IPGeometry.DualMove.Basis m} (hm : 0 < m)
+  (he : IPGeometry.Search.Separated e) (L : ℕ) :
+  (↑m * 2 ^ IPGeometry.Search.radiusBits m L) ^ m <
+    2 ^ IPGeometry.Search.rounds m L * IPGeometry.DualMove.detAbs (IPGeometry.DualMove.dualBasis e)
+IPGeometry.Saturation.exists_basis {m : ℕ} (e : IPGeometry.DualMove.Basis m) (S : Submodule ℝ (IPGeometry.Forms.Vec m))
+  (hS : S = Submodule.span ℝ {x | x ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis e) ∧ x ∈ S}) :
+  have n := Module.finrank ℝ ↥S;
+  ∃ f P,
+    IPGeometry.Forms.OrthonormalRows P ∧
+      LinearMap.range (IPGeometry.SectionMap.lift P) = S ∧
+        ⇑(IPGeometry.SectionMap.lift P) '' ↑(IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis f)) =
+          {x | x ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis e) ∧ x ∈ S}
+IPGeometry.Saturation.mono {m n k : ℕ} {f : IPGeometry.DualMove.Basis n}
+  {P : IPGeometry.Forms.Vec m →ₗ[ℝ] IPGeometry.Forms.Vec n} {g : IPGeometry.DualMove.Basis k}
+  {A : IPGeometry.Forms.Vec m →ₗ[ℝ] IPGeometry.Forms.Vec k} (hn : 0 < n) (hk : 0 < k)
+  (hp : IPGeometry.Forms.OrthonormalRows P) (ha : IPGeometry.Forms.OrthonormalRows A)
+  (hinc :
+    ⇑(IPGeometry.SectionMap.lift A) '' ↑(IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis g)) ⊆
+      ⇑(IPGeometry.SectionMap.lift P) '' ↑(IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis f))) :
+  IPGeometry.Forms.fullValue g ≤ IPGeometry.Forms.fullValue f
+IPGeometry.Forms.short_rank {m : ℕ} (e : IPGeometry.DualMove.Basis m) (hm : 0 < m) {T : ℝ} (ht : 1 ≤ T)
+  (hd : (↑m * T) ^ m < IPGeometry.DualMove.detAbs e) :
+  Module.finrank ℝ ↥(Submodule.span ℝ {x | x ∈ IPGeometry.TorusGrid.lattice e ∧ IPGeometry.Forms.energy x ≤ T ^ 2}) < m
+IPGeometry.Search.adaptive {m : ℕ} {A : IPGeometry.RationalCost.Entries m} {e : IPGeometry.DualMove.Basis m}
+  (hm : 0 < m) (he : IPGeometry.Search.Represents A e) (J k i : ℕ) (hi : i ≤ J + 1) :
+  (IPGeometry.Sampling.rejects (IPGeometry.Search.wordLength m J k i) fun w =>
+          ¬IPGeometry.Search.Retained J k i A e w).length *
+      2 ^ k ≤
+    2 ^ IPGeometry.Search.wordLength m J k i
+def IPGeometry.Search.Retained : {m : ℕ} →
+  ℕ → ℕ → ℕ → IPGeometry.RationalCost.Entries m → IPGeometry.DualMove.Basis m → IP.BitMachine.Bits → Prop :=
+fun {m} J k i A e w =>
+  ∃ j f,
+    j ≤ i ∧
+      IPGeometry.Search.Represents (IPGeometry.Search.state J k i j A w) f ∧
+        IPGeometry.Search.Descendant e f j ∧
+          (j = i ∨ IPGeometry.OptimizerRange.Interior f) ∧
+            4 / 5 * IPGeometry.Forms.fullValue e ≤ IPGeometry.Forms.fullValue f
+def IPGeometry.Search.Descendant : {m : ℕ} → IPGeometry.DualMove.Basis m → IPGeometry.DualMove.Basis m → ℕ → Prop :=
+fun {m} e f j =>
+  IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis f) ≤
+      IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis e) ∧
+    IPGeometry.DualMove.detAbs (IPGeometry.DualMove.dualBasis f) =
+      2 ^ j * IPGeometry.DualMove.detAbs (IPGeometry.DualMove.dualBasis e)
+IPGeometry.Search.wordLength_bound (m J k i : ℕ) :
+  IPGeometry.Search.wordLength m J k i ≤ i * (2 ^ 35 * (m + J + IPGeometry.Search.confidence k i + 2) ^ 7)
+'IPGeometry.Search.adaptive' depends on axioms: [propext, Classical.choice, Quot.sound]
+IPGeometry.Density.main {m : ℕ} (e : IPGeometry.DualMove.Basis m) (hm : 0 < m) :
+  1 / IPGeometry.Forms.ballConstant ^ 2 / IPGeometry.Density.tau e ^ 2 ≤ IPGeometry.Forms.fullValue e ∧
+    ∀ (Q : IPGeometry.Forms.Mat m),
+      IPGeometry.Forms.Traced Q →
+        IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e →
+          IPGeometry.Density.Estimate e Q (√↑(Module.finrank ℝ ↥(LinearMap.range (IPGeometry.Forms.action Q))) / 2)
+def IPGeometry.Density.Estimate : {m : ℕ} → IPGeometry.DualMove.Basis m → IPGeometry.Forms.Mat m → ℝ → Prop :=
+fun {m} e Q C =>
+  have r := Module.finrank ℝ ↥(LinearMap.range (IPGeometry.Forms.action Q));
+  0 < r ∧
+    LinearMap.range (IPGeometry.Forms.action Q) =
+        Submodule.span ℝ
+          {x |
+            x ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis e) ∧
+              x ∈ LinearMap.range (IPGeometry.Forms.action Q)} ∧
+      ∃ f P R,
+        IPGeometry.OptimizerRange.Section e Q f P R ∧
+          IPGeometry.Density.tau e ≤ IPGeometry.Density.nd (IPGeometry.DualMove.dualBasis f) ∧
+            IPGeometry.Density.nd (IPGeometry.DualMove.dualBasis f) * √(IPGeometry.Forms.fullValue e) ≤ C ∧
+              IPGeometry.Density.nd (IPGeometry.DualMove.dualBasis f) ≤
+                C * IPGeometry.Forms.ballConstant * IPGeometry.Density.tau e
+def IPGeometry.Density.DimensionFree : Prop :=
+∃ C,
+  0 < C ∧
+    ∀ (m : ℕ) (e : IPGeometry.DualMove.Basis m),
+      0 < m →
+        1 / IPGeometry.Forms.ballConstant ^ 2 / IPGeometry.Density.tau e ^ 2 ≤ IPGeometry.Forms.fullValue e ∧
+          ∀ (Q : IPGeometry.Forms.Mat m),
+            IPGeometry.Forms.Traced Q →
+              IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e → IPGeometry.Density.Estimate e Q C
+IPGeometry.Density.of_stable (h : IPGeometry.CoveringProblems.Stable) : IPGeometry.Density.DimensionFree
+'IPGeometry.Density.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+IPGeometry.Density.lower {m : ℕ} (e : IPGeometry.DualMove.Basis m) (hm : 0 < m) :
+  1 / IPGeometry.Forms.ballConstant ^ 2 / IPGeometry.Density.tau e ^ 2 ≤ IPGeometry.Forms.fullValue e
+IPGeometry.Density.normalized_isotropic {m : ℕ} {Q : IPGeometry.Forms.Mat m} (e : IPGeometry.DualMove.Basis m)
+  (hm : 0 < m) (hq : IPGeometry.Forms.Traced Q) (hp : IPGeometry.OptimizerRange.Definite Q)
+  (opt : IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e) :
+  IPGeometry.CoveringProblems.Isotropic (IPGeometry.Density.normalized e Q)
+IPGeometry.OptimizerRange.main {m : ℕ} (e : IPGeometry.DualMove.Basis m) (hm : 0 < m) {Q : IPGeometry.Forms.Mat m}
+  (hq : IPGeometry.Forms.Traced Q) (opt : IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e) :
+  have n := Module.finrank ℝ ↥(LinearMap.range (IPGeometry.Forms.action Q));
+  0 < n ∧
+    LinearMap.range (IPGeometry.Forms.action Q) =
+        Submodule.span ℝ
+          {x |
+            x ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.dualBasis e) ∧
+              x ∈ LinearMap.range (IPGeometry.Forms.action Q)} ∧
+      ∃ f P R, IPGeometry.OptimizerRange.Section e Q f P R
+IPGeometry.Forms.cell_fundamental {m d : ℕ} (e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m))
+  {Q : IPGeometry.Forms.Mat m} (hm : 0 < m) (hd : 0 < d) (hq : IPGeometry.Forms.Regular d Q) :
+  MeasureTheory.IsAddFundamentalDomain (↥(IPGeometry.TorusGrid.lattice e)) (IPGeometry.Forms.cell e Q)
+    MeasureTheory.volume
+IPGeometry.Forms.cell_integral {m : ℕ} (e : IPGeometry.DualMove.Basis m) {S : Set (IPGeometry.Forms.Vec m)} (hm : 0 < m)
+  {Q : IPGeometry.Forms.Mat m} (hq : IPGeometry.Forms.Traced Q)
+  (hf : MeasureTheory.IsAddFundamentalDomain (↥(IPGeometry.TorusGrid.lattice e)) S MeasureTheory.volume)
+  (hs : MeasurableSet S) :
+  ∫ (x : IPGeometry.Forms.Vec m) in S, IPGeometry.Forms.distanceSq (IPGeometry.TorusGrid.lattice e) Q x =
+    MeasureTheory.volume.real S * IPGeometry.Forms.value e Q
+IPGeometry.Forms.variation_limit {m d : ℕ} (e : IPGeometry.DualMove.Basis m) {Q R : IPGeometry.Forms.Mat m} (hm : 0 < m)
+  (hd : 0 < d) (hq : IPGeometry.Forms.Regular d Q) (hr : IPGeometry.Forms.Traced R) :
+  Filter.Tendsto
+    (fun b => ∫ (x : IPGeometry.Forms.Vec m) in IPGeometry.Forms.cell e Q, IPGeometry.Forms.variation e Q R b x)
+    (nhdsWithin 0 (Set.Ioi 0))
+    (nhds
+      (∫ (x : IPGeometry.Forms.Vec m) in IPGeometry.Forms.cell e Q,
+        IPGeometry.Forms.eval R x - IPGeometry.Forms.eval Q x))
+IPGeometry.Forms.cell_isotropic {m : ℕ} (e : IPGeometry.DualMove.Basis m) {Q : IPGeometry.Forms.Mat m} (hm : 0 < m)
+  (hq : IPGeometry.Forms.Traced Q) (hp : IPGeometry.OptimizerRange.Definite Q)
+  (opt : IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e) (v : IPGeometry.Forms.Vec m) :
+  ∫ (x : IPGeometry.Forms.Vec m) in IPGeometry.Forms.cell e Q, (v ⬝ᵥ x) ^ 2 =
+    MeasureTheory.volume.real (IPGeometry.Forms.cell e Q) * IPGeometry.Forms.fullValue e * IPGeometry.Forms.energy v
+IPGeometry.Forms.short_span {m : ℕ} (e : IPGeometry.DualMove.Basis m) (hm : 0 < m)
+  (hmin : ∀ y ∈ IPGeometry.TorusGrid.lattice e, y ≠ 0 → 1 ≤ IPGeometry.Forms.energy y) {H : ℝ} (hH : 1 ≤ H)
+  (hd : IPGeometry.DualMove.detAbs e ≤ H ^ m) :
+  Submodule.span ℝ
+      {x | x ∈ IPGeometry.TorusGrid.lattice e ∧ IPGeometry.Forms.energy x ≤ IPGeometry.Forms.shortBound m H} =
+    ⊤
+IPGeometry.DualMove.retaining_move {m : ℕ} (e : IPGeometry.DualMove.Basis m) {Q : IPGeometry.Forms.Mat m} (hm : 0 < m)
+  (hq : IPGeometry.Forms.Traced Q) (hopt : IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e)
+  {v : IPGeometry.Forms.Vec m} (hv : v ≠ 0) (hn : IPGeometry.Forms.eval Q v = 0) :
+  ∃ a ∈ IP.LatticeSearch.moves m,
+    IPGeometry.Forms.fullValue (IPGeometry.DualMove.family e a) = IPGeometry.Forms.fullValue e
+IPGeometry.DualMove.primal_volume {m : ℕ} (e : IPGeometry.DualMove.Basis m) (a : IP.LatticeSearch.Move m)
+  (ha : a ∈ IP.LatticeSearch.moves m) :
+  IPGeometry.DualMove.detAbs (IPGeometry.DualMove.dualBasis (IPGeometry.DualMove.family e a)) =
+    2 * IPGeometry.DualMove.detAbs (IPGeometry.DualMove.dualBasis e)
+IPGeometry.CoveringProblems.Isotropic.rounding_cover {n : ℕ} {D : Set (IPGeometry.CoveringProblems.Space n)}
+  (hn : 0 < n) (hd : IPGeometry.CoveringProblems.Isotropic D) (hs : -D = D) :
+  (Set.range fun z => WithLp.toLp 2 fun i => ↑(z i)) + (√↑n / 2) • D = Set.univ
+IPGeometry.CoveringProblems.standard_stable (n : ℕ) :
+  IPGeometry.CoveringProblems.IsStable (Set.range fun z => WithLp.toLp 2 fun i => ↑(z i))
 IPGeometry.Search.main {m : ℕ} {e : IPGeometry.DualMove.Basis m} {A : IPGeometry.RationalCost.Entries m} (hm : 0 < m)
   (hA : ∀ (i j : Fin m), e i j = ↑(A i j)) (J k : ℕ) :
   (IPGeometry.Sampling.rejects (IPGeometry.Estimator.coinCount m J (k + m)) fun w =>
@@ -448,5 +632,6 @@ IPGeometry.Nested.scheduled_bound {U : IPGeometry.Nested.Sections} {p : IPGeomet
   (hproper : ∀ i < IPGeometry.Nested.height n L, U.val i = 1)
   (htop : U.val (IPGeometry.Nested.height n L) ≤ (2 ^ L) ^ n) :
   cost ≤ (↑((n * L + 2) * n) + 1) * 2 * (↑p.B.val * 3 ^ IP.NestedCost.coefficient p.G p.F) ^ n
-Checked dependencies of 4929 declarations in 115 project modules. Only standard Lean axioms occur.
+The audit imports every library source file.
+Checked dependencies of 5417 declarations in 164 project modules. Only standard Lean axioms occur.
 All geometric computation regressions passed.

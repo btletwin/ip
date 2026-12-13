@@ -4,9 +4,7 @@
 
 ## Verification status
 
-The [audited snapshot](https://github.com/btletwin/ip/tree/74f25b5c3c3adc0398d947c757659ea09d9f66d0) is also available as a [ZIP](IntegerProgramming-Lean.zip). Its [verification transcript](verification.txt) covers 115 project modules and 52 regression tests.
-
-The working tree adds 29 files in [Geometry/IPGeometry](Geometry/IPGeometry) outside the audited import list. Of those, 21 compiled individually, including [OptimizerRange](Geometry/IPGeometry/OptimizerRange.lean) and [RetainingMove](Geometry/IPGeometry/RetainingMove.lean). Eight remain unverified and may fail to compile. They are `AdaptiveMain`, `AdaptiveSearch`, `CellIntegral`, `CellVariation`, `DensityLower`, `Stability`, `TraceCone` and `Voronoi`. Running `./check.sh` checks the imported project and its tests. It does not check these 29 additional files.
+The current [ZIP](IntegerProgramming-Lean.zip) includes the source files and [verification transcript](verification.txt). The checks cover **164 project modules, 5,417 declarations and 60 executable regression tests**. All project files in the two libraries are in the audited import graph. See the [earlier 115-module snapshot](https://github.com/btletwin/ip/tree/74f25b5c3c3adc0398d947c757659ea09d9f66d0) for the previous baseline.
 
 ## Start here
 
@@ -86,7 +84,7 @@ def constraints : Rational.System 2 :=
 
 ## The shared value estimate and mask selection
 
-Both drafts use a lattice search. Start at [Search.main](Geometry/IPGeometry/SearchMain.lean) for a single move, and [Search.value_bound](Geometry/IPGeometry/SearchMain.lean) for a single estimate. The Lean functions `chooseMove` and `valueEstimate` take the rational entries of a dual basis, a move budget `J`, a confidence index `k` and a list of bits. Rank must be positive for these results. The correctness statements require the input entries to represent the given basis.
+Both drafts use a lattice search. Start with [Search.integer_phase](Geometry/IPGeometry/IntegerPhase.lean) for integer basis input and [Search.phase](Geometry/IPGeometry/PhaseMain.lean) for a rational dual basis with a separation and length bound. The common proof runs down through [Search.adaptive](Geometry/IPGeometry/AdaptiveMain.lean) for the sequence of moves and [Search.main](Geometry/IPGeometry/SearchMain.lean) for a single move. See [Search.value_bound](Geometry/IPGeometry/SearchMain.lean) for a single estimate. The Lean functions `chooseMove` and `valueEstimate` take the rational entries of a dual basis, a move budget `J`, a confidence index `k` and a list of bits. Rank must be positive for these results. The correctness statements require the input entries to represent the given basis.
 
 Here `m` is the lattice rank. The value is the maximum, over positive semidefinite trace-one forms, of the Haar mean of squared distance to the dual lattice. One estimate has relative error at most `ε = 1/(10(J+1))` except on a fraction at most `2^(-k)` of words. The selected mask attains at least `(1−ε)/(1+ε)` of the best candidate value with the same failure bound. Its estimates reuse the same word with confidence index `k+m`. These are fixed-length fair-word experiments. They do not depend on a supplied accuracy guarantee.
 
@@ -101,7 +99,27 @@ Here `m` is the lattice rank. The value is the maximum, over positive semidefini
 
 For one estimate let `d = 1000*(J+1)`, `w = m² * (1 + floor(log₂(2*d²*m²+1)))` and `r = 1 + floor(log₂(20*d))`. The proof uses `64*d²*(w+k+1)` draws of `m*r` bits each. [Estimator.table_coin_bound](Geometry/IPGeometry/SampleSize.lean) bounds the total for an entire table by `2^35 * (m+J+k+2)^7` bits. [Smoke.lean](Geometry/Smoke.lean) tests small exact computations, including a sample at 2/3 with value 1/9 on the unit lattice.
 
-**Cost limitation.** The reference search enumerates `(16*d*m^4+m+1)^(m²)` matrix candidates. Closest-vector search enumerates `(2*K+1)^m` translations, with `K` depending on the magnitudes of the basis and its inverse. These searches exceed the paper's budget. The project also proves two ingredients of a faster ellipsoid implementation. A supporting matrix gives a separating inequality at each query, and the near-optimal region contains a ball with an explicit radius. A complete sublattice search still needs the local geometric comparison, efficient basis reduction and saturation across phases.
+**Cost limitation.** The reference search enumerates `(16*d*m^4+m+1)^(m²)` matrix candidates. Closest-vector search enumerates `(2*K+1)^m` translations, with `K` depending on the magnitudes of the basis and its inverse. These searches exceed the paper's budget. The project also proves two ingredients of a faster ellipsoid implementation. A supporting matrix gives a separating inequality at each query, and the near-optimal region contains a ball with an explicit radius. The computation of the endpoint is executable. The rank reduction below proves existence of the next section in real coordinates. Efficient extraction and repeated search across phases still need implementations.
+
+### What one phase proves
+
+The starting lattice is recorded before any moves. For an integer row basis the code computes the dual and a binary upper bound on an initial vector length. The formulas in [PhaseBudget](Geometry/IPGeometry/PhaseBudget.lean) determine a polynomial number of moves from that bound and the dimension. The selector updates its rational input after each move using a fresh block of the original word. [WordRisk](Geometry/IPGeometry/WordRisk.lean) bounds the first failed block without assuming independence of the adaptively chosen bases.
+
+Except for a fraction at most `2^(-k)` of words, one of the following holds.
+
+* The recorded lattice has normalized determinant at most `√m · ballConstant · τ`, where `τ` is the infimum of normalized determinants over all positive-rank sublattices.
+* The endpoint has a short-vector span of strictly smaller, positive rank. Intersecting that span with the starting lattice gives a separated lattice whose value is at least four fifths of the starting value.
+
+[PhaseDrop](Geometry/IPGeometry/PhaseDrop.lean) identifies the intersection exactly. [ShortBasis](Geometry/IPGeometry/ShortBasis.lean) proves that sufficiently short vectors span a separated lattice of small covolume. [ShortRank](Geometry/IPGeometry/ShortRank.lean) proves rank loss once the covolume is large. This proof uses all vectors up to the cutoff and leaves the fast LLL implementation open. The two outcomes form a mathematical disjunction. The program does not test for a definite optimizer or compute `τ`.
+
+### Determinant comparison in Appendix A.1
+
+[Density.main](Geometry/IPGeometry/DensityMain.lean) proves `F ≥ 1/(ballConstant² · τ²)` in every positive rank, with `ballConstant = exp(1) · √(4π)`. Every maximizing form has a range spanned by primal lattice points. The exact lattice section in that range has the same value and normalized determinant at most `√r/(2√F)`, where `r` is the dimension of the range.
+
+1. [OptimizerRange](Geometry/IPGeometry/OptimizerRange.lean) identifies the projected dual basis and the saturation of the primal. [RetainingMove](Geometry/IPGeometry/RetainingMove.lean) proves exact retention by some parity kernel for every singular optimizer.
+2. [Voronoi](Geometry/IPGeometry/Voronoi.lean) proves that ties have measure zero. [CellIntegral](Geometry/IPGeometry/CellIntegral.lean) relates the integral on the cell to Haar averaging on the quotient. [CellVariation](Geometry/IPGeometry/CellVariation.lean) uses dominated convergence to take the first variation.
+3. [CellIsotropy](Geometry/IPGeometry/CellIsotropy.lean) proves the centered covariance is exactly `F · I`. [SymmetricCover](Geometry/IPGeometry/SymmetricCover.lean) and [CellUpper](Geometry/IPGeometry/CellUpper.lean) use this identity to obtain the rank-dependent upper bound.
+4. The stronger [Density.DimensionFree](Geometry/IPGeometry/DensityMain.lean) is a proposition. The proof of `Density.of_standard` reduces the remaining uniform upper bound to a fixed dilation covering symmetric isotropic bodies by integer translations. [StandardStable](Geometry/IPGeometry/StandardStable.lean) verifies the standard lattice satisfies the stability hypotheses. The dimension-independent covering is open in this project.
 
 ## General geometric prerequisites
 
