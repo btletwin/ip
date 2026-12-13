@@ -6,7 +6,9 @@ import IP.Risk
 import IP.GaussianCost
 import IP.NestedScale
 import IP.LatticeSearch
+import IP.LatticeFiber
 import IP.Transfer
+import IP.NestedCuts
 import IP.ProjectionSize
 
 /-!

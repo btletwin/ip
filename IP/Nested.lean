@@ -1,4 +1,4 @@
-import IP.Interval
+import IP.Oblique
 
 /-!
 # Multiple recursion by nested coordinate projections
@@ -394,33 +394,12 @@ theorem certify_iff {B : Nat} {p : System n} :
   simp only [certify, Bool.and_eq_true, accepts_eq_true, List.all_eq_true, hm,
     true_implies, decide_eq_true_eq, InBox]
 
-/-- Bisect the bottom interval lazily, stopping at a successful child. -/
-def probe (f : Int → Bool) (lo : Int) : Nat → Bool
-  | 0 => false
-  | k+1 =>
-    let m := lo + (k / 2 : Nat)
-    f m || probe f lo (k / 2) || probe f (m + 1) (k - k / 2)
-termination_by k => k
-decreasing_by all_goals omega
+/-- Shared lazy integer-interval search. -/
+abbrev probe := Slab.probe
 
 theorem probe_iff (f : Int → Bool) (lo : Int) (k : Nat) :
-    probe f lo k = true ↔ ∃ z, lo ≤ z ∧ z < lo + k ∧ f z = true := by
-  induction lo, k using probe.induct with
-  | case1 lo => simp [probe]; intros; omega
-  | case2 lo k m ih₁ ih₂ =>
-    unfold m at ih₂
-    rw [probe]
-    simp only [Bool.or_eq_true, ih₁, ih₂]
-    constructor
-    · rintro ((hf | ⟨z, h, ht, hf⟩) | ⟨z, h, ht, hf⟩)
-      · exact ⟨_, by omega, by omega, hf⟩
-      · exact ⟨z, h, by omega, hf⟩
-      · exact ⟨z, by omega, by omega, hf⟩
-    · rintro ⟨z, hl, hu, hf⟩
-      rcases Int.lt_trichotomy z (lo + (k / 2 : Nat)) with ht | he | ht
-      · exact .inl (.inr ⟨z, hl, ht, hf⟩)
-      · exact .inl (.inl (he ▸ hf))
-      · exact .inr ⟨z, by omega, by omega, hf⟩
+    probe f lo k = true ↔ ∃ z, lo ≤ z ∧ z < lo + k ∧ f z = true :=
+  Slab.probe_iff f lo k
 
 def tryPieces (f : Int → Bool) (rows : List (Int × Int)) : Nat → Slab → Bool
   | 0, s =>
@@ -467,11 +446,19 @@ theorem visit_iff {B h : Nat} {p : System n} :
       obtain ⟨y, hy, _⟩ := List.mem_map.mp hmem
       exact Or.inr ⟨z, hz, ih.mpr ⟨y, hy⟩⟩
 
-def decideBox (p : System n) (B : Nat) : Bool := visit B (height n B) p
+def coordinateDecision (p : System n) (B : Nat) : Bool := visit B (height n B) p
+
+theorem coordinateDecision_iff {p : System n} {B : Nat} :
+    coordinateDecision p B = true ↔ ∃ x, Feasible p x ∧ InBox B x := by
+  simp only [coordinateDecision, visit_iff, mem_search]
+
+def decideBox (p : System n) (B : Nat) : Bool :=
+  Oblique.decide (@coordinateDecision) (fun {_} q C => certify C q) p B
 
 theorem decideBox_iff {p : System n} {B : Nat} :
     decideBox p B = true ↔ ∃ x, Feasible p x ∧ InBox B x := by
-  simp only [decideBox, visit_iff, mem_search]
+  exact Oblique.decide_iff (fun _ _ => coordinateDecision_iff)
+    (fun _ _ h => ⟨_, certify_iff.mp h⟩)
 
 end Nested
 end IP

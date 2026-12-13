@@ -112,6 +112,32 @@ theorem Certified.split {l r : T} (nodes : children t = [l,r]) (a : Point n) (k 
     · rw [List.mem_singleton.mp hz]
       exact hi
 
+/-- Two divisions and one addition certify an empty projected strip.
+The signed generator of an arbitrary row is computed by column reduction.
+The rounded upper and lower bounds are in coordinates of the projected lattice. -/
+theorem empty_strip {a : Point (n+1)} {p : System (n+1)} {u v : Int}
+    (upper : Derived p B a u) (lower : Derived p B (fun i => -a i) v)
+    (leaf : children t = []) (nonzero : (IntegralFiber.normalize a).generator ≠ 0)
+    (empty : let g : Int := (IntegralFiber.normalize a).generator.natAbs
+             u / g + v / g < 0) : Certified children p B t false := by
+  let g : Int := (IntegralFiber.normalize a).generator.natAbs
+  have hg : 0 < g := by
+    change 0 < ((IntegralFiber.normalize a).generator.natAbs : Int)
+    omega
+  let c : Point (n+1) := fun i => a i / g
+  have he (i : Fin (n+1)) : g * c i = a i := by
+    rw [Int.mul_comm]
+    apply Int.ediv_mul_cancel
+    exact Int.natAbs_dvd.mpr ((IntegralFiber.image_iff _ _).mp ⟨unit i, dot_unit a i⟩)
+  have hu : Derived p B c (u/g) :=
+    .divide g hg ((funext he).symm ▸ upper)
+  have hv : Derived p B (fun i => -c i) (v/g) := by
+    apply Derived.divide g hg
+    simpa only [Int.mul_neg, he] using lower
+  have cut := hu.add hv
+  rw [show (fun i => c i + -c i) = (fun _ => 0) by funext i; omega] at cut
+  exact .no leaf cut empty
+
 /-- Two divisions and an addition exclude the entire odd-sum family
 at one leaf, with no dependence on the magnitude of m or of the box. -/
 theorem oddSum (m B : Nat) (leaf : children t = []) :

@@ -1,5 +1,6 @@
 import IP.Projection
 import IP.Wills
+import IP.Oblique
 
 /-!
 # Gaussian fibers in a coordinate flag
@@ -297,13 +298,13 @@ theorem visit_iff {B : Nat} {p : System n} {axes : List (Fin n)} (hn : axes.Nodu
       exact ⟨weight_pos (Nat.zero_lt_succ _) h hb, Or.inr ⟨x i, branch_complete hp hi,
         (ih _ hnd.2).mpr ⟨x, valid_fiber.mpr hp, fun j hj => hi j (.tail i hj)⟩⟩⟩
 
-def decideBox (p : System n) (B : Nat) : Bool :=
+def coordinateDecision (p : System n) (B : Nat) : Bool :=
   visit B p (List.finRange n)
 
-theorem decideBox_iff {p : System n} {B : Nat} :
-    decideBox p B = true ↔ ∃ x, Feasible p x ∧ InBox B x := by
+theorem coordinateDecision_iff {p : System n} {B : Nat} :
+    coordinateDecision p B = true ↔ ∃ x, Feasible p x ∧ InBox B x := by
   have hm (i : Fin n) : i ∈ List.finRange n := by simp [List.finRange, List.mem_ofFn]
-  rw [decideBox, visit_iff]
+  rw [coordinateDecision, visit_iff]
   · simp only [Inside, hm, true_implies]
     rfl
   · rw [List.nodup_iff_pairwise_ne, List.pairwise_iff_getElem]
@@ -311,5 +312,15 @@ theorem decideBox_iff {p : System n} {B : Nat} :
     have e := congrArg Fin.val he
     simp at e
     omega
+
+def decideBox (p : System n) (B : Nat) : Bool :=
+  Oblique.decide (@coordinateDecision) (fun {k} q C => certify C q (List.finRange k)) p B
+
+theorem decideBox_iff {p : System n} {B : Nat} :
+    decideBox p B = true ↔ ∃ x, Feasible p x ∧ InBox B x := by
+  apply Oblique.decide_iff (fun _ _ => coordinateDecision_iff)
+  intro k q C hc
+  obtain ⟨x, hp, hb⟩ := certify_sound hc
+  exact ⟨x, hp, fun i => hb i (by simp [List.finRange, List.mem_ofFn])⟩
 
 end IP.Gaussian

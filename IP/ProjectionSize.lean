@@ -15,6 +15,33 @@ namespace IP.ProjectionSize
 def oddSum (m : Nat) : System 2 :=
   [⟨fun _ => 2, 2*(m:Int)+1⟩, ⟨fun _ => -2, -(2*(m:Int)+1)⟩]
 
+/-- The row-directed search sees the empty oblique interval for every
+member of the same family, at every box radius. -/
+theorem oblique_empty (m B : Nat) : (Oblique.bestPlan B (oddSum m)).interval.mass = 0 := by
+  let hi : Row 2 := ⟨fun _ => 2, 2*(m:Int)+1⟩
+  let lo : Row 2 := ⟨fun _ => -2, -(2*(m:Int)+1)⟩
+  have hhi : hi ∈ oddSum m := List.mem_cons_self
+  have hlo : lo ∈ oddSum m := .tail _ List.mem_cons_self
+  have hs := Oblique.strip_count B (Oblique.slope hi) hhi hlo
+    (fun _ => rfl) (fun _ => rfl) (show (0:Int) < 2 by decide) (show (-2:Int) < 0 by decide)
+  have hb := Oblique.best_le_row (B := B) hhi (show (2:Int) ≠ 0 by decide)
+  change _ ≤ ((2*(m:Int)+1) / 2 + (-(2*(m:Int)+1)) / 2 + 1).toNat at hs
+  omega
+
+/-- The dispatcher rejects at every radius before calling the center
+test or a lower-dimensional solver, even when both always accept. -/
+theorem reject_before_branch (base center : {k : Nat} → System k → Nat → Bool) (m B : Nat) :
+    Oblique.decide (@base) (@center) (oddSum m) B = false := by
+  have hm : ¬ (IntegralFiber.normalize (fun _ : Fin 2 => (2 : Int))).generator ∣ 2*(m:Int)+1 := by
+    intro h
+    obtain ⟨x,hx⟩ := (IntegralFiber.image_iff _ _).mpr h
+    simp only [dot, show List.finRange 2 = [0,1] from rfl, List.map_cons,
+      List.map_nil, List.sum_cons, List.sum_nil] at hx
+    omega
+  obtain ⟨s,hs,hzero⟩ := IntegralFiber.choose_empty_equality _ _ [] B ⟨0, by decide⟩ hm
+  change IntegralFiber.choose (oddSum m) B = some s at hs
+  simp only [Oblique.decide, hs, IntegralFiber.Strip.run, hzero]
+
 variable {m B : Nat} {z : Int}
 
 theorem infeasible (m : Nat) (x : Point 2) : ¬ Feasible (oddSum m) x := by

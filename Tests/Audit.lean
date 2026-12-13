@@ -23,12 +23,21 @@ import IP
 #print axioms IP.ProjectionSize.nested_length
 #print axioms IP.Transfer.envelope_spec
 #print axioms IP.ProjectionSize.exponential_projection
+#print axioms IP.IntegralFiber.image_iff
+#print axioms IP.LatticeFiber.witness_spec
+#print axioms IP.LatticeFiber.Embedding.basis_independent
+#print axioms IP.IntegralFiber.Chart.fiber_iff
+#print axioms IP.IntegralFiber.Strip.run_iff
+#print axioms IP.Oblique.strip_count
+#print axioms IP.ProjectionSize.oblique_empty
+#print axioms IP.ProjectionSize.reject_before_branch
 
 #print axioms IP.Runtime.assemble
 #print axioms IP.Runtime.Trace.erase
 #print axioms IP.Runtime.goodOutput_iff
 #print axioms IP.Policy.Executes.bound
 #print axioms IP.Certificates.complete
+#print axioms IP.Certificates.empty_strip
 #print axioms IP.Certificates.oddSum
 #print axioms IP.Certificates.both_decisions
 #print axioms IP.MachineRisk.Accounts.bound
