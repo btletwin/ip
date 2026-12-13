@@ -1,0 +1,452 @@
+Lean (version 4.24.0, arm64-apple-darwin23.6.0, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)
+Build completed successfully (36 jobs).
+'IP.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.answers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Gaussian.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Nested.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Gaussian.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Nested.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.GaussianCost.tree_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.NestedCost.scale_tree_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Cover.gaussianPoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Cover.nestedPoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Risk.gaussian_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Risk.nested_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.BitSize.bounds' depends on axioms: [propext, Quot.sound]
+'IP.LatticeSearch.move_count' depends on axioms: [propext, Quot.sound]
+'IP.LatticeSearch.survives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.LatticeSearch.scheduled_search' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Transfer.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.ProjectionSize.gaussian_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.ProjectionSize.nested_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Transfer.envelope_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.ProjectionSize.exponential_projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Runtime.assemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Runtime.Trace.erase' depends on axioms: [propext, Quot.sound]
+'IP.Runtime.goodOutput_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Policy.Executes.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Certificates.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Certificates.oddSum' depends on axioms: [propext, Quot.sound]
+'IP.Certificates.both_decisions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.MachineRisk.Accounts.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.BitMachine.toss_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Encoding.run_output_length' depends on axioms: [propext, Quot.sound]
+'IP.Encoding.query_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Encoding.decodeInput_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IP.Encoding.decodeOutput_iff' depends on axioms: [propext, Quot.sound]
+Checked dependencies of 2950 declarations in 34 project modules. Only standard Lean axioms occur.
+All solver regressions passed.
+✔ [2733/2734] Built IPGeometry (27s)
+Build completed successfully (2734 jobs).
+IP.main {n : ℕ} (p : IP.Rational.System n) (c : IP.Rational.Coeff n) :
+  IP.Guarantees p c (IP.Recovery.run IP.Gaussian.decideBox p c) ∧
+    IP.Guarantees p c (IP.Recovery.run IP.Nested.decideBox p c)
+IP.answers {n : ℕ} (p : IP.Rational.System n) (c : IP.Rational.Coeff n) :
+  (IP.Gaussian.solve p c).Spec p c ∧ (IP.Nested.solve p c).Spec p c
+def IP.Guarantees : {n : ℕ} → IP.Rational.System n → IP.Rational.Coeff n → IP.Recovery.Result (IP.Answer n) → Prop :=
+fun {n} p c result =>
+  have L := IP.BitSize.input p c;
+  IP.Rational.Correct p c result.answer ∧
+    result.calls = 3 + 2 * L + 2 * n * (L + 1) ∧ result.maxBits ≤ IP.Recovery.queryBudget L
+def IPGeometry.Goal : Prop :=
+IPGeometry.GaussianMain.Goal ∧ IPGeometry.MultipleRecursionMain.Goal
+def IPGeometry.GaussianMain.Goal : Prop :=
+∃ P, IPGeometry.GaussianMain.Implements P ∧ IPGeometry.Precision.Solves P
+def IPGeometry.MultipleRecursionMain.Goal : Prop :=
+∃ P, IPGeometry.MultipleRecursionMain.Implements P ∧ IPGeometry.Precision.Solves P
+def IPGeometry.Precision.Solves : IP.BitMachine.Program → Prop :=
+fun P =>
+  ∃ A C,
+    ∀ {n : ℕ} (p : IP.Rational.System n) (c : IP.Rational.Coeff n) (δ : ℝ),
+      0 < δ →
+        δ < 1 / 2 →
+          have k := IPGeometry.Precision.exponent δ;
+          have input := IP.Encoding.input p c k;
+          have time := IP.Policy.price A C n (IP.BitSize.input p c) k;
+          P.HaltsWithin input time ∧ ↑(P.bad input (IP.Runtime.GoodOutput p c) time) ≤ δ
+def IPGeometry.Constructions : Prop :=
+(∃ P, IPGeometry.GaussianMain.Implements P) ∧ ∃ P, IPGeometry.MultipleRecursionMain.Implements P
+IPGeometry.reduction (h : IPGeometry.Constructions) : IPGeometry.Goal
+IPGeometry.GaussianMain.reduction {P : IP.BitMachine.Program} (implementation : IPGeometry.GaussianMain.Implements P) :
+  IPGeometry.Precision.Solves P
+IPGeometry.MultipleRecursionMain.reduction {P : IP.BitMachine.Program}
+  (implementation : IPGeometry.MultipleRecursionMain.Implements P) : IPGeometry.Precision.Solves P
+'IPGeometry.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IPGeometry.GaussianMain.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IPGeometry.MultipleRecursionMain.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+IPGeometry.GaussianExecution.execution_bound {p : IPGeometry.GaussianTree.Parameters}
+  {t : IPGeometry.GaussianExecution.Tree} {n L k a b J : ℕ}
+  {s : IPGeometry.GaussianTree.State (IPGeometry.GaussianExecution.atSize p n J)} (hn : n ≤ L) (hJ : J ≤ L + 4)
+  (h : IPGeometry.GaussianExecution.Valid s t) (root : t.report.phi ≤ 2)
+  (hw : IPGeometry.GaussianExecution.Priced (2 ^ (a * n) * ↑(L + k + 2) ^ b) t) :
+  t.report.depth ≤ (IPGeometry.GaussianExecution.atSize p n J).maxDepth ∧
+    t.report.nodes ≤
+        2 ^ (IPGeometry.GaussianExecution.baseExponent p * n) * (L + k + 2) ^ IPGeometry.GaussianExecution.basePoly p ∧
+      t.work ≤
+        2 ^ ((IPGeometry.GaussianExecution.baseExponent p + a) * n) *
+          (L + k + 2) ^ (IPGeometry.GaussianExecution.basePoly p + b)
+IPGeometry.NestedExecution.execution_bound {p : IPGeometry.Nested.Params} {k : ℕ} {t : IPGeometry.NestedExecution.Tree}
+  {n L a b : ℕ}
+  (h :
+    IPGeometry.NestedExecution.Valid p (Finset.range (IPGeometry.Nested.height n L + 1)) n
+      (IP.NestedCost.root n (IP.NestedCost.prices p.G p.F 1 (IPGeometry.Nested.height n L))) t)
+  (hproper : ∀ i < IPGeometry.Nested.height n L, t.profile.val i = 1)
+  (htop : t.profile.val (IPGeometry.Nested.height n L) ≤ (2 ^ L) ^ n)
+  (hw :
+    IPGeometry.NestedExecution.Priced (Finset.range (IPGeometry.Nested.height n L + 1)) (2 ^ (a * n) * ↑(L + k + 2) ^ b)
+      t) :
+  (∀ (d : ℕ), IPGeometry.NestedExecution.Path t d → d ≤ (IPGeometry.Nested.height n L + 1) * n) ∧
+    t.nodes ≤ 2 ^ ((IPGeometry.NestedExecution.baseExponent p + 2) * n) * (L + k + 2) ^ 2 ∧
+      t.work ≤ 2 ^ ((IPGeometry.NestedExecution.baseExponent p + 2 + a) * n) * (L + k + 2) ^ (b + 2)
+IPGeometry.Precision.solves_iff {P : IP.BitMachine.Program} : IPGeometry.Precision.Solves P ↔ IP.Runtime.Solves P
+IPGeometry.Relaxation.scaled_mem_iff {n : ℕ} {q : IP.System n} {B : ℕ} {x : IP.Point n} :
+  IPGeometry.QueryBody.scaled (B + 1) x ∈ IPGeometry.Relaxation.body q B ↔ IP.Feasible q x ∧ IP.InBox B x
+IPGeometry.Relaxation.interior_of_real {n : ℕ} {q : IP.System n} {B : ℕ} {x : EuclideanSpace ℝ (Fin n)}
+  (hr : ∀ r ∈ q, ∑ i, ↑(r.a i) * x i ≤ ↑r.b) (hb : ∀ (i : Fin n), |x i| ≤ ↑B) :
+  IPGeometry.Relaxation.scaledReal B x ∈ interior (IPGeometry.Relaxation.body q B)
+IPGeometry.QueryScale.relaxed_index_bound {n : ℕ} (cfg : IPGeometry.GaussianTree.Parameters) (q : IP.System n) (B : ℕ) :
+  IPGeometry.QueryScale.index cfg n (B + 1) ≤ n + IP.Recovery.queryBits q B + 4
+IPGeometry.QueryScale.width_bound {n : ℕ} (q : IP.System n) (B : ℕ) : 2 * B + 2 ≤ 2 ^ (n + IP.Recovery.queryBits q B)
+IPGeometry.Search.main {m : ℕ} {e : IPGeometry.DualMove.Basis m} {A : IPGeometry.RationalCost.Entries m} (hm : 0 < m)
+  (hA : ∀ (i j : Fin m), e i j = ↑(A i j)) (J k : ℕ) :
+  (IPGeometry.Sampling.rejects (IPGeometry.Estimator.coinCount m J (k + m)) fun w =>
+          ¬IPGeometry.Search.Good e J (IPGeometry.Search.chooseMove A J k w)).length *
+      2 ^ k ≤
+    2 ^ IPGeometry.Estimator.coinCount m J (k + m)
+IPGeometry.Search.value_bound {m : ℕ} {e : IPGeometry.DualMove.Basis m} {A : IPGeometry.RationalCost.Entries m}
+  (hm : 0 < m) (hA : ∀ (i j : Fin m), e i j = ↑(A i j)) (J k : ℕ) :
+  (IPGeometry.Sampling.rejects (IPGeometry.Estimator.coinCount m J k) fun w =>
+          ¬IPGeometry.Estimator.Within e J (IPGeometry.Search.valueEstimate A J k w)).length *
+      2 ^ k ≤
+    2 ^ IPGeometry.Estimator.coinCount m J k
+def IPGeometry.Search.Good : {m : ℕ} → IPGeometry.DualMove.Basis m → ℕ → Option (IP.LatticeSearch.Move m) → Prop :=
+fun {m} e J out =>
+  ∃ a ∈ IP.LatticeSearch.moves m,
+    out = some a ∧
+      ∀ b ∈ IP.LatticeSearch.moves m,
+        IPGeometry.RealSelection.factor J * IPGeometry.Forms.fullValue (IPGeometry.DualMove.family e b) ≤
+          IPGeometry.Forms.fullValue (IPGeometry.DualMove.family e a)
+def IPGeometry.Estimator.Within : {m : ℕ} → Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m) → ℕ → ℚ → Prop :=
+fun {m} e J q =>
+  (1 - IPGeometry.RealSelection.epsilon J) * IPGeometry.Forms.fullValue e ≤ ↑q ∧
+    ↑q ≤ (1 + IPGeometry.RealSelection.epsilon J) * IPGeometry.Forms.fullValue e
+IPGeometry.Estimator.selection {m : ℕ} (E : IPGeometry.Estimator.Family m) (hm : 0 < m)
+  (he : ∀ (a : IP.LatticeSearch.Move m), IPGeometry.RationalCost.RationalBasis (E a)) (J k : ℕ) :
+  (IPGeometry.Sampling.rejects (IPGeometry.Estimator.coinCount m J (k + m)) fun w =>
+          ¬IPGeometry.Estimator.Best E hm he J k
+              (IPGeometry.Sampling.decode (IPGeometry.Estimator.trials m J (k + m)) m (IPGeometry.Estimator.precision J)
+                w)).length *
+      2 ^ k ≤
+    2 ^ IPGeometry.Estimator.coinCount m J (k + m)
+IPGeometry.Estimator.table_coin_bound (m J k : ℕ) :
+  IPGeometry.Estimator.coinCount m J (k + m) ≤ 2 ^ 35 * (m + J + k + 2) ^ 7
+IPGeometry.Estimator.compute_spec {m p N : ℕ} {e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m)}
+  {A B : IPGeometry.RationalCost.Entries m} (hm : 0 < m) (hA : ∀ (i j : Fin m), e i j = ↑(A i j))
+  (hB : ∀ (x : IPGeometry.Forms.Vec m) (i : Fin m), e.equivFun x i = ∑ j, ↑(B i j) * x j) (J : ℕ)
+  (ω : Fin N → Fin m → Fin p) :
+  IPGeometry.Estimator.compute (IPGeometry.Estimator.denom J) A B ω = IPGeometry.Estimator.estimate e hm ⋯ J ω
+IPGeometry.RationalCost.inverse_spec {m : ℕ} {e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m)}
+  {A : IPGeometry.RationalCost.Entries m} (he : ∀ (i j : Fin m), e i j = ↑(A i j)) (x : IPGeometry.Forms.Vec m)
+  (i : Fin m) : e.equivFun x i = ∑ j, ↑(IPGeometry.RationalCost.inverse A i j) * x j
+IPGeometry.RationalCost.minimum_spec {m d p : ℕ} {e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m)}
+  {Q : IPGeometry.Forms.Mat m} {A B R : IPGeometry.RationalCost.Entries m} (hm : 0 < m) (hd : 0 < d)
+  (he : ∀ (i j : Fin m), e i j = ↑(A i j))
+  (hB : ∀ (x : IPGeometry.Forms.Vec m) (i : Fin m), e.equivFun x i = ∑ j, ↑(B i j) * x j)
+  (hq : ∀ (i j : Fin m), Q i j = ↑(R i j)) (hr : IPGeometry.Forms.Regular d Q) (c : Fin m → Fin p) :
+  ↑(IPGeometry.RationalCost.minimum d A B R c) =
+    IPGeometry.Forms.distanceSq (IPGeometry.TorusGrid.lattice e) Q (IPGeometry.Forms.gridPoint e c)
+IPGeometry.PSD.regularTest_iff {m : ℕ} (d : ℕ) (A : IPGeometry.PSD.Input m) :
+  IPGeometry.PSD.regularTest d A = true ↔ IPGeometry.Forms.Regular d (IPGeometry.PSD.cast A)
+IPGeometry.Sampling.Rare.words_bound {N m r k : ℕ} {E : (Fin N → Fin m → Fin (2 ^ r)) → Prop}
+  (h : IPGeometry.Sampling.Rare (Fin N → Fin m → Fin (2 ^ r)) k E) :
+  (IPGeometry.Sampling.rejects (N * (m * r)) fun w => E (IPGeometry.Sampling.decode N m r w)).length * 2 ^ k ≤
+    2 ^ (N * (m * r))
+IPGeometry.Forms.sample_bound {m d p : ℕ} (e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m)) (hm : 0 < m)
+  (hd : 4 ≤ d) (hp : 20 * d ≤ p) (k : ℕ) :
+  IPGeometry.Sampling.Rare (Fin (IPGeometry.Sampling.draws d (IPGeometry.Forms.bits m d) k) → Fin m → Fin p) k fun ω =>
+    ∃ Q,
+      6 * (1 / ↑d) * IPGeometry.Forms.value e ↑Q <
+        |IPGeometry.Sampling.sample (IPGeometry.Forms.observation e p ↑Q) ω - IPGeometry.Forms.value e ↑Q|
+IPGeometry.Forms.accuracy {m d N : ℕ} (e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m)) (hm : 0 < m) (hd : 1000 ≤ d)
+  {ω : Fin N → IPGeometry.Forms.Vec m} (ha : IPGeometry.Forms.AccurateSample e d ω) {Q : IPGeometry.Forms.Mat m}
+  (hq : IPGeometry.Forms.NearBest e d ω Q) :
+  have estimate := IPGeometry.Forms.empirical (IPGeometry.TorusGrid.lattice e) ω Q;
+  have ε := 100 * (1 / ↑d);
+  (1 - ε) * IPGeometry.Forms.fullValue e ≤ estimate ∧ estimate ≤ (1 + ε) * IPGeometry.Forms.fullValue e
+IPGeometry.Forms.fullValue_attained {m : ℕ} (e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m)) (hm : 0 < m) :
+  ∃ Q, IPGeometry.Forms.Traced Q ∧ IPGeometry.Forms.value e Q = IPGeometry.Forms.fullValue e
+IPGeometry.Forms.value_eq_integral {m : ℕ} {Q : IPGeometry.Forms.Mat m}
+  (e : Module.Basis (Fin m) ℝ (IPGeometry.Forms.Vec m))
+  [MeasurableSpace (IPGeometry.Forms.Vec m ⧸ IPGeometry.TorusGrid.lattice e)]
+  [BorelSpace (IPGeometry.Forms.Vec m ⧸ IPGeometry.TorusGrid.lattice e)]
+  (μ : MeasureTheory.Measure (IPGeometry.Forms.Vec m ⧸ IPGeometry.TorusGrid.lattice e))
+  [MeasureTheory.IsProbabilityMeasure μ] [μ.IsAddLeftInvariant] (hm : 0 < m) (hQ : IPGeometry.Forms.Traced Q) :
+  IPGeometry.Forms.value e Q =
+    ∫ (z : IPGeometry.Forms.Vec m ⧸ IPGeometry.TorusGrid.lattice e), IPGeometry.Forms.torusCost e Q z ∂μ
+IPGeometry.Forms.supporting_matrix {m d N : ℕ} {Q : IPGeometry.Forms.Mat m} (M : AddSubgroup (IPGeometry.Forms.Vec m))
+  (ω : Fin N → IPGeometry.Forms.Vec m) (hm : 0 < m) (hd : 0 < d) (hM : IsClosed ↑M)
+  (hq : IPGeometry.Forms.Regular d Q) :
+  ∃ y,
+    (∀ (i j : Fin m), |IPGeometry.Forms.gradient M ω y i j| ≤ ↑d * ↑m * IPGeometry.Forms.empirical M ω Q) ∧
+      ∀ (R : IPGeometry.Forms.Mat m),
+        IPGeometry.Forms.Traced R →
+          IPGeometry.Forms.empirical M ω R ≤
+            IPGeometry.Forms.empirical M ω Q + IPGeometry.Forms.pairing (IPGeometry.Forms.gradient M ω y) (R - Q)
+IPGeometry.Forms.contracted_ball {m d N : ℕ} (M : AddSubgroup (IPGeometry.Forms.Vec m))
+  (ω : Fin N → IPGeometry.Forms.Vec m) (hm : 0 < m) (hd : 2 ≤ d) {b : ℝ} (hb : 0 < b) (hu : b ≤ 1)
+  (hv : 0 < IPGeometry.Forms.empirical M ω (IPGeometry.Forms.uniform m)) :
+  ∃ A,
+    ∀ (E : IPGeometry.Forms.Mat m),
+      (∀ (i j : Fin m), E i j = E j i) →
+        ∑ i, E i i = 0 →
+          IPGeometry.Forms.frobSq E ≤ (b / (4 * ↑m ^ 2)) ^ 2 →
+            IPGeometry.Forms.Regular d (A + E) ∧
+              IPGeometry.Forms.optimum M ω {P | IPGeometry.Forms.Regular d P} ≤
+                IPGeometry.Forms.empirical M ω (A + E) + b * IPGeometry.Forms.empirical M ω (IPGeometry.Forms.uniform m)
+IPGeometry.Forms.EmpiricalGrid.candidate_count (m d : ℕ) :
+  (IPGeometry.Forms.EmpiricalGrid.candidates m d).card = IPGeometry.Forms.EmpiricalGrid.count m d ^ m ^ 2
+IPGeometry.Forms.EmpiricalGrid.maximum {m d N : ℕ} (M : AddSubgroup (IPGeometry.Forms.Vec m))
+  (ω : Fin N → IPGeometry.Forms.Vec m) (hm : 0 < m) (hd : 4 ≤ d) :
+  ∃ u,
+    IPGeometry.Forms.Regular d (IPGeometry.Forms.EmpiricalGrid.form u) ∧
+      (∀ (w : IPGeometry.Forms.EmpiricalGrid.Code m d),
+          IPGeometry.Forms.Regular d (IPGeometry.Forms.EmpiricalGrid.form w) →
+            IPGeometry.Forms.empirical M ω (IPGeometry.Forms.EmpiricalGrid.form w) ≤
+              IPGeometry.Forms.empirical M ω (IPGeometry.Forms.EmpiricalGrid.form u)) ∧
+        IPGeometry.Forms.optimum M ω {P | IPGeometry.Forms.Regular d P} ≤
+            IPGeometry.Forms.empirical M ω (IPGeometry.Forms.EmpiricalGrid.form u) +
+              IPGeometry.Forms.empirical M ω (IPGeometry.Forms.uniform m) / ↑d ∧
+          (1 - 1 / ↑d) * IPGeometry.Forms.optimum M ω {P | IPGeometry.Forms.Regular d P} ≤
+            IPGeometry.Forms.empirical M ω (IPGeometry.Forms.EmpiricalGrid.form u)
+IPGeometry.DualMove.family_lattice {m : ℕ} {d e : IPGeometry.DualMove.Basis m} (h : IPGeometry.DualMove.Dual d e)
+  (a : IP.LatticeSearch.Move m) (x : IPGeometry.Forms.Vec m) :
+  x ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.family e a) ↔
+    ∀ y ∈ IPGeometry.TorusGrid.lattice (IPGeometry.DualMove.primal d a), ∃ z, y ⬝ᵥ x = ↑z
+IPGeometry.RealSelection.search_bound {m J i q : ℕ} {v start : ℝ} (h : IPGeometry.RealSelection.History m J start i q v)
+  (hv : 0 < start) (hi : i ≤ J + 1) : q ≤ (2 ^ m - 1) * i ∧ 4 / 5 * start ≤ v ∧ start / 2 < v
+IPGeometry.IndexTwo.phase_exists.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+  {b : Module.Basis (Fin n) ℝ E} (m T : ℕ) (hn : 0 < n) (hi : IPGeometry.IndexTwo.IntegralGram b) :
+  ∃ c k, IPGeometry.IndexTwo.Run (IPGeometry.IndexTwo.cutoff m T) b c k ∧ k ≤ m * (m + 2 + IP.BitSize.bits T) + 1
+IPGeometry.IndexTwo.Run.prefix_bound.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n m T k : ℕ}
+  {b c d : Module.Basis (Fin n) ℝ E} (h : IPGeometry.IndexTwo.Run (IPGeometry.IndexTwo.cutoff m T) b c k)
+  (hi : IPGeometry.IndexTwo.IntegralGram b) (hm : n ≤ m) (hT : 1 ≤ T)
+  (hsame : IPGeometry.Prefix.lattice d = IPGeometry.Prefix.lattice c) (hred : IPGeometry.Prefix.Reduced d) :
+  k ≤ m * (m + 2 + IP.BitSize.bits T) + 1 ∧
+    Module.finrank ℝ ↥(IPGeometry.Prefix.subspace d ↑T) < n ∧
+      (∀ x ∈ IPGeometry.Prefix.lattice c,
+          ‖x‖ ≤ ↑T → x ∈ IPGeometry.Prefix.saturation d (IPGeometry.Prefix.lattice b) ↑T) ∧
+        ∀ i ∈ IPGeometry.Prefix.retained d ↑T, ‖d i‖ ≤ 2 ^ (2 * m) * ↑T
+IPGeometry.PiBounds.estimate_spec {t : ℕ} (ht : 0 < t) :
+  1 ≤ ↑(IPGeometry.PiBounds.estimate t) ∧
+    ↑(IPGeometry.PiBounds.estimate t) ≤ Real.pi ∧ Real.pi - ↑(IPGeometry.PiBounds.estimate t) ≤ 1 / ↑t
+IPGeometry.CoveringGoals : Prop
+'IPGeometry.covering_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+IPGeometry.CoveringProblems.small_dimensions (n : ℕ) :
+  n ≤ 1 → IPGeometry.CoveringProblems.AveragedAt n ∧ ∀ G ≥ 1, IPGeometry.CoveringProblems.StableAt G n
+IPGeometry.CoveringProblems.Isotropic.width_bound {n : ℕ} {D : Set (IPGeometry.CoveringProblems.Space n)}
+  (hD : IPGeometry.CoveringProblems.Isotropic D) (v : IPGeometry.CoveringProblems.Space n) {a b : ℝ}
+  (h : ∀ x ∈ D, a ≤ inner ℝ v x ∧ inner ℝ v x ≤ b) : 2 * ‖v‖ ≤ b - a
+IPGeometry.CoveringProblems.mean_fiber {n : ℕ} (cover : IPGeometry.CoveringProblems.Averaged) {U : Type}
+  [NormedAddCommGroup U] [NormedSpace ℝ U] {B : Set (U × IPGeometry.CoveringProblems.Space n)} {u : U}
+  {Γ : Set (IPGeometry.CoveringProblems.Space n)} {N : ℕ → ℕ} {samples : (k : ℕ) → Fin (N k + 1) → U} {t I₀ : ℝ}
+  (hc : IsCompact B) (hv : Convex ℝ B) (hΓ : IsClosed Γ) (ht : 0 < t)
+  (hl : IPGeometry.CoveringProblems.Admissible (t • Γ))
+  (hm : Filter.Tendsto (fun k => IPGeometry.MeanFiber.avg (samples k)) Filter.atTop (nhds u))
+  (he :
+    ∀ (b : ℝ),
+      √I₀ / 2 < b →
+        ∀ᶠ (k : ℕ) in Filter.atTop,
+          IPGeometry.CoveringProblems.Tests fun i => b • IPGeometry.MeanFiber.fiber B (samples k i)) :
+  Γ + (√I₀ / t) • IPGeometry.MeanFiber.fiber B u = Set.univ
+IPGeometry.MeanFiber.of_scaled_samples.{u_1, u_2} {U : Type u_1} {H : Type u_2} [NormedAddCommGroup U]
+  [NormedAddCommGroup H] [NormedSpace ℝ H] {B : Set (U × H)} {Γ : Set H} {u : U} [NormedSpace ℝ U] {N : ℕ → ℕ}
+  {samples : (k : ℕ) → Fin (N k + 1) → U} (hB : IsCompact B) (hconv : Convex ℝ B) (hΓ : IsClosed Γ) {t I₀ : ℝ}
+  (ht : 0 < t) (hv : Filter.Tendsto (fun k => IPGeometry.MeanFiber.avg (samples k)) Filter.atTop (nhds u))
+  (hc :
+    ∀ (b : ℝ),
+      √I₀ / 2 < b →
+        ∀ᶠ (k : ℕ) in Filter.atTop,
+          (t • Γ + 2 • IPGeometry.MeanFiber.minkowski fun i => b • IPGeometry.MeanFiber.fiber B (samples k i)) =
+            Set.univ) :
+  Γ + (√I₀ / t) • IPGeometry.MeanFiber.fiber B u = Set.univ
+IPGeometry.Relaxation.queryBits_bound {n : ℕ} (q : IP.System n) (B : ℕ) :
+  IP.Recovery.queryBits (IPGeometry.Relaxation.enlargedRows q B) (B + 1) ≤ 4 * (n + IP.Recovery.queryBits q B) ^ 2
+IPGeometry.Relaxation.closedBall_subset {n : ℕ} {q : IP.System n} {B : ℕ} {x : EuclideanSpace ℝ (Fin n)}
+  (hr : ∀ r ∈ q, ∑ i, ↑(r.a i) * x i ≤ ↑r.b) (hb : ∀ (i : Fin n), |x i| ≤ ↑B) :
+  Metric.closedBall (IPGeometry.Relaxation.scaledReal B x) (IPGeometry.Relaxation.radius q B) ⊆
+    IPGeometry.Relaxation.body q B
+IPGeometry.Relaxation.denominator_bits {n : ℕ} (q : IP.System n) (B : ℕ) :
+  IP.BitSize.bits (IPGeometry.Relaxation.denominator q B) = IP.Recovery.queryBits q B + 7
+IPGeometry.Acceptance.gaussian.{u_1, u_2} {n B : ℕ} {q : IP.System n} {T : Type u_1} (children : T → List T) (t : T)
+  {F : Type u_2} [AddCommGroup F] [Module ℝ F] {p : IPGeometry.Acceptance.Space n →ₗ[ℝ] F}
+  {c : IPGeometry.Acceptance.Space n}
+  (first :
+    IPGeometry.Compose.Covers (AddSubgroup.map p.toAddMonoidHom (IPGeometry.Acceptance.lattice n (B + 1)))
+      (⇑p '' IPGeometry.Relaxation.body q B) (1 / 2))
+  (fiber :
+    IPGeometry.Compose.Covers
+      (IPGeometry.Compose.restricted (IPGeometry.Acceptance.lattice n (B + 1)) (LinearMap.ker p))
+      (IPGeometry.Compose.slice (IPGeometry.Relaxation.body q B) (LinearMap.ker p) c) (1 / 2)) :
+  IP.Certificates.Certified children q B t true
+IPGeometry.Acceptance.nested_relaxed.{u_1} {n B : ℕ} {q : IP.System n} {u : ℝ} {T : Type u_1} (children : T → List T)
+  (t : T)
+  (chain : IPGeometry.Compose.Flag (IPGeometry.Acceptance.lattice n (B + 1)) (IPGeometry.Relaxation.body q B) ⊥ u)
+  (h₁ : u ≤ 1) : IP.Certificates.Certified children q B t true
+IPGeometry.Nested.Step.of_local_count {cfg : IPGeometry.Nested.Params} {s : Finset ℕ} {d k : ℕ}
+  {fs : IP.NestedCost.Flag} {U : IPGeometry.Nested.Sections} {vs : List IPGeometry.Nested.Sections}
+  {A : Set (IPGeometry.CoveringProblems.Space d)} {c : IPGeometry.CoveringProblems.Space d}
+  {X : Finset (IPGeometry.CoveringProblems.Space d)} {C : ℝ} (hd : 0 < d) (h₀ : 0 ∈ s)
+  (body : IPGeometry.CoveringProblems.Body A) (mom : IPGeometry.LocalCount.SecondMoment A c) (points : ∀ x ∈ X, x ∈ A)
+  (assigned : vs.length ≤ X.card) (hC : 0 ≤ C) (base : 4 * C ≤ ↑cfg.B.val)
+  (balls : IPGeometry.LocalCount.Local X (√(4 * ↑d)) (C ^ d * U.val 0))
+  (restriction : ∀ V ∈ vs, V.val 0 = 1 ∧ ∀ i ∈ s, i ≠ 0 → V.val i ≤ U.val i) :
+  IPGeometry.Nested.Step cfg s (k + d) fs k fs U vs
+IPGeometry.LocalCount.count {n : ℕ} {A : Set (IPGeometry.CoveringProblems.Space n)}
+  {X : Finset (IPGeometry.CoveringProblems.Space n)} {M : ℝ} {c : IPGeometry.CoveringProblems.Space n} (hn : 0 < n)
+  (body : IPGeometry.CoveringProblems.Body A) (mom : IPGeometry.LocalCount.SecondMoment A c) (points : ∀ p ∈ X, p ∈ A)
+  (bound : IPGeometry.LocalCount.Local X (√(4 * ↑n)) M) : ↑X.card ≤ 2 ^ (n + 1) * M
+IPGeometry.root_mass.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {n : ℕ} (e : OrthonormalBasis (Fin n) ℝ E) {K : Set E} (hc : IsCompact K)
+  (hn : K.Nonempty) (B : ℕ) (hb : ∀ y ∈ K, ∀ (i : Fin n), |inner ℝ (e i) y| ≤ ↑B / ↑(IP.Gaussian.rootScale n B)) :
+  1 ≤ IPGeometry.wills K ∧ IPGeometry.wills K < 2
+IPGeometry.Rounding.sandwich {n : ℕ} (k : ℕ) (G : Fin n → Fin n → ℚ) (x : Fin n → ℝ) {q σ : ℝ} (hn : 0 < n)
+  (hmin : σ ^ 2 * IPGeometry.Rounding.energy x ≤ IPGeometry.Rounding.form G x)
+  (hgrid : IPGeometry.Rounding.mesh k ≤ q ^ 2 * σ ^ 2 / (4 * ↑n ^ 2)) :
+  IPGeometry.Rounding.form G x ≤ IPGeometry.Rounding.outward k G x ∧
+    IPGeometry.Rounding.outward k G x ≤ (1 + q ^ 2 / ↑n) * IPGeometry.Rounding.form G x
+IPGeometry.exposure_integral.{u_1, u_2, u_3, u_4} {Y : Type u_1} {E : Type u_2} {R : Type u_3} {F : Type u_4}
+  [MeasurableSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [NormedAddCommGroup R] [InnerProductSpace ℝ R] [FiniteDimensional ℝ R] [MeasurableSpace R]
+  [BorelSpace R] [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
+  [BorelSpace F] [TopologicalSpace Y] [T2Space Y] [BorelSpace Y] {K : Set E} (hc : IsCompact K) (hn : K.Nonempty)
+  {D : Y → IPGeometry.Body F} (hD : IsCompact (IPGeometry.graph D)) (μ : MeasureTheory.Measure Y)
+  [MeasureTheory.IsFiniteMeasure μ] (T : (Y × R) × F → E) (hm : Measurable T)
+  (hvol : MeasureTheory.Measure.map T ((μ.prod MeasureTheory.volume).prod MeasureTheory.volume) ≤ MeasureTheory.volume)
+  (r₀ : R) (contained : ∀ (u : Y), ∀ y ∈ (D u).carrier, T ((u, r₀), y) ∈ K)
+  (orthogonal : ∀ (u : Y) (r : R) (z y : F), dist (T ((u, r), z)) (T ((u, r₀), y)) ^ 2 = dist z y ^ 2 + ‖r - r₀‖ ^ 2) :
+  IPGeometry.Family.total D μ ≤ IPGeometry.wills K
+IPGeometry.Transfer.real_envelope_spec {n : ℕ} (R : ℚ) (p : IP.Rational.System (n + 1)) :
+  have S := IPGeometry.Transfer.fiber (IP.Transfer.body R p);
+  have P := IP.Transfer.envelope R p;
+  have x₀ := IPGeometry.Transfer.reference R p;
+  have K := IPGeometry.Transfer.K₀ R p;
+  have D := IPGeometry.Transfer.fiber (IP.Transfer.relax P);
+  List.length P = 2 ∧
+    (IP.Transfer.usable R p = true ↔ ∃ x u v, u ∈ S x ∧ v ∈ S x ∧ v < u) ∧
+      (IP.Transfer.usable R p = true →
+        0 < MeasureTheory.volume K ∧
+          K = S x₀ - S x₀ ∧
+            (∀ (w : IPGeometry.Transfer.Vec (n + 1)),
+                IPGeometry.Transfer.Inside (IP.Transfer.body R p) w →
+                  ∀ r ∈ P, IPGeometry.Transfer.eval r.a w + 1 ≤ ↑r.b) ∧
+              ∀ (x : IPGeometry.Transfer.Vec n), MeasureTheory.volume (K + (D x - D x)) = 6 * MeasureTheory.volume K)
+IPGeometry.Lift.Frame.volume_relative_error.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
+  (F : IPGeometry.Lift.Frame E n) [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (D : IPGeometry.Body E)
+  {L : ℕ} (hL : 2 ≤ L) :
+  |(MeasureTheory.volume
+              (F.projected D (IPGeometry.Lift.Frame.slackCount n L) (IPGeometry.Lift.Frame.meshCount n L))).toReal /
+          IPGeometry.wills D.carrier -
+        1| ≤
+    2 / ↑L
+IPGeometry.solver_weight {n q B : ℕ} {p : IP.System n} {axes : List (Fin n)} {x : IP.Point n} (hq : 0 < q)
+  (hp : IP.Gaussian.Valid p axes x) (hb : IP.Gaussian.Inside B axes x) :
+  have ws := IP.Gaussian.widths B p axes;
+  ↑(IP.Gaussian.weight q B p axes) / ↑q ^ axes.length = IPGeometry.boxMass (fun x => 0) fun i => ↑(ws.get i) / ↑q
+IPGeometry.slope_formula {q : ℕ} (hq : 0 < q) (w : ℕ) :
+  HasDerivAt (fun s => Real.log (IPGeometry.intervalMass 0 (Real.exp s * (1 / ↑q) * ↑w))) (↑(IP.Gaussian.slope q w)) 0
+IPGeometry.Body.moment_two.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (D : IPGeometry.Body E)
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {v : E} (hv : ‖v‖ = 1) :
+  2 * Real.pi * D.moment v 2 ≤ IPGeometry.wills D.carrier
+IPGeometry.Body.moment_four.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (D : IPGeometry.Body E)
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {v : E} (hv : ‖v‖ = 1) :
+  D.moment v 4 ≤ 2 * Real.exp Real.pi * IPGeometry.wills D.carrier
+IPGeometry.Body.expansion.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (D : IPGeometry.Body E) {v : E} (hv : ‖v‖ = 1) {s : ℝ} (hs : 0 ≤ s) :
+  IPGeometry.wills D.carrier ≤ IPGeometry.wills (⇑(IPGeometry.stretchMap v s) '' D.carrier) ∧
+    IPGeometry.wills (⇑(IPGeometry.stretchMap v s) '' D.carrier) ≤ Real.exp s * IPGeometry.wills D.carrier
+IPGeometry.Family.M_bounds.{u_1, u_2} {Y : Type u_1} {E : Type u_2} [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y]
+  [BorelSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [SecondCountableTopology E] {D : Y → IPGeometry.Body E} (hD : IsCompact (IPGeometry.graph D))
+  (μ : MeasureTheory.Measure Y) [MeasureTheory.IsFiniteMeasure μ] {v : E} [NeZero μ] (hv : ‖v‖ = 1) :
+  0 ≤ IPGeometry.Family.M D μ v ∧ IPGeometry.Family.M D μ v ≤ 1
+IPGeometry.Family.finite_stretch.{u_1, u_2} {Y : Type u_1} {E : Type u_2} [TopologicalSpace Y] [T2Space Y]
+  [MeasurableSpace Y] [BorelSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {D : Y → IPGeometry.Body E}
+  (hD : IsCompact (IPGeometry.graph D)) (μ : MeasureTheory.Measure Y) [MeasureTheory.IsFiniteMeasure μ] {v : E}
+  [NeZero μ] (hv : ‖v‖ = 1) {s : ℝ} (hs : 0 ≤ s) (hu : s ≤ 1 / 10) :
+  |Real.log (IPGeometry.Family.total (IPGeometry.Family.deform D v s) μ / IPGeometry.Family.total D μ) -
+        s * IPGeometry.Family.M D μ v| ≤
+    (10 + 8 * Real.pi ^ 2 * Real.exp Real.pi) * s ^ 2
+IPGeometry.Family.log_derivative.{u_1, u_2} {Y : Type u_1} {E : Type u_2} [TopologicalSpace Y] [T2Space Y]
+  [MeasurableSpace Y] [BorelSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {D : Y → IPGeometry.Body E}
+  (hD : IsCompact (IPGeometry.graph D)) (μ : MeasureTheory.Measure Y) [MeasureTheory.IsFiniteMeasure μ] {v : E}
+  [NeZero μ] (hv : ‖v‖ = 1) :
+  HasDerivWithinAt (fun s => Real.log (IPGeometry.Family.total (IPGeometry.Family.deform D v s) μ))
+    (IPGeometry.Family.M D μ v) (Set.Ici 0) 0
+IPGeometry.potential_price.{u_1, u_2} {Y : Type u_1} {E : Type u_2} [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y]
+  [BorelSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [SecondCountableTopology E] {D : Y → IPGeometry.Body E} (hD : IsCompact (IPGeometry.graph D))
+  (μ : MeasureTheory.Measure Y) [MeasureTheory.IsFiniteMeasure μ] {v : E} [NeZero μ] {S : Set (MeasureTheory.Measure Y)}
+  (hv : ‖v‖ = 1) {s : ℝ} (hs : 0 ≤ s) (hu : s ≤ 1 / 10)
+  (gap : ∀ ν ∈ S, MeasureTheory.IsFiniteMeasure ν ∧ 4 * IPGeometry.Family.total D ν ≤ IPGeometry.Family.total D μ) :
+  |Real.log (IPGeometry.potential (IPGeometry.Family.deform D v s) μ S / IPGeometry.potential D μ S) -
+        s * IPGeometry.Family.M D μ v| ≤
+    (10 + 8 * Real.pi ^ 2 * Real.exp Real.pi) * s ^ 2
+IPGeometry.stretch_transition.{u_1, u_2} {Y : Type u_1} {E : Type u_2} [TopologicalSpace Y] [T2Space Y]
+  [MeasurableSpace Y] [BorelSpace Y] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {D : Y → IPGeometry.Body E}
+  (hD : IsCompact (IPGeometry.graph D)) (μ : MeasureTheory.Measure Y) [MeasureTheory.IsFiniteMeasure μ] {v : E}
+  [NeZero μ] {S : Set (MeasureTheory.Measure Y)} {p : IPGeometry.GaussianTree.Parameters}
+  {a b : IPGeometry.GaussianTree.State p} {i : ℕ} {r : IPGeometry.GaussianTree.Report} (hv : ‖v‖ = 1)
+  (gap : ∀ ν ∈ S, MeasureTheory.IsFiniteMeasure ν ∧ 4 * IPGeometry.Family.total D ν ≤ IPGeometry.Family.total D μ)
+  (nonempty : 1 ≤ IPGeometry.potential D μ S) (scale : i < p.J) (hidden : a.hidden = b.hidden) (free : a.free = b.free)
+  (mono : ∀ j < p.J, a.profile j ≤ b.profile j) (gain : a.profile i + IPGeometry.Scales.step p.c p.J ≤ b.profile i)
+  (low : IPGeometry.Family.M D μ v ≤ 2 * IPGeometry.Scales.delta (i + 1))
+  (size : 2 + (10 + 8 * Real.pi ^ 2 * Real.exp Real.pi) * p.c ≤ p.C₂)
+  (next : r.phi = IPGeometry.potential (IPGeometry.Family.deform D v (IPGeometry.Scales.step p.c p.J)) μ S)
+  (child : IPGeometry.GaussianTree.Recurrence b r) :
+  IPGeometry.GaussianTree.Recurrence a (IPGeometry.GaussianTree.Report.node (IPGeometry.potential D μ S) r)
+IPGeometry.Lift.relative_error.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (D : IPGeometry.Body E) {N : ℕ} (hN : 0 < N) {ε : ℝ}
+  (he : 0 ≤ ε) (he' : ε ≤ 1 / 2) (hsize : IPGeometry.Lift.momentConstant (Module.finrank ℝ E) ≤ ε * ↑N) {R : E → ℝ}
+  (hm : Measurable R) (hr : IPGeometry.Lift.Approximates D N ε R) :
+  |(∫ (x : E), IPGeometry.Lift.mass N (R x)) / IPGeometry.wills D.carrier - 1| ≤ 2 * ε
+IPGeometry.averaged_energy_box_cover {n q : ℕ} (hq : 0 < q) (a b : Fin q → Fin n → ℝ) (g : Fin q → (Fin n → ℝ) → ℝ)
+  (hab : ∀ (i : Fin q), a i ≤ b i) (hlip : ∀ (i : Fin q), ∃ C, LipschitzWith C (g i))
+  (hs : ∀ (i : Fin q), Function.support (g i) ⊆ Set.Icc (a i) (b i))
+  (hnorm : ∀ (i : Fin q), ∫ (x : Fin n → ℝ), g i x ^ 2 = 1)
+  (henergy : ∀ (j : Fin n), ∑ i, ∫ (x : Fin n → ℝ), IPGeometry.partialAlong (g i) j x ^ 2 ≤ ↑q) (x : Fin n → ℝ) :
+  ∃ m y, (∀ (i : Fin q), y i ∈ Set.Icc (a i) (b i)) ∧ ∀ (j : Fin n), x j = ↑(m j) + 2 / ↑q * ∑ i, y i j
+IPGeometry.Vanishing.certificate.{u_1, u_2} {ι : Type u_1} [Fintype ι] [DecidableEq ι] {T : Type u_2} (H : T → ι → ℝ)
+  (cost : T → ℝ) (dimension : T → ℕ) {c : ι → ℝ} (hc : ∀ (i : ι), 0 ≤ c i) (zero : ∃ z, H z = 0 ∧ dimension z ≠ 0)
+  (neg : ∀ (v : T), 0 < cost v → ∃ i, H v i < 0) (pos : ∀ (v : T) (i : ι), 0 < H v i → 0 < cost v)
+  (scale : ∀ (v : T) (t : ℝ), 0 < t → ∃ w, dimension w = dimension v ∧ ∀ (i : ι), H w i = H v i / t) {x : T}
+  (least : ∀ (v : T), IPGeometry.Vanishing.objective c (H x) ≤ IPGeometry.Vanishing.objective c (H v))
+  (isolated :
+    ∀ (v : T), IPGeometry.Vanishing.objective c (H v) = IPGeometry.Vanishing.objective c (H x) → dimension v = 0) :
+  ∃ Q,
+    Q.Finite ∧
+      Q.Nonempty ∧
+        (∀ q ∈ Q, (∀ (i : ι), 0 ≤ q i) ∧ ∑ i, q i = 1) ∧
+          (∃ v, 0 < cost v ∧ ∀ q ∈ Q, 0 ≤ IPGeometry.Vanishing.dot q (H v)) ∧
+            ∀ (v : T), 0 < cost v → (∀ q ∈ Q, 0 ≤ IPGeometry.Vanishing.dot q (H v)) → dimension v = 0
+IPGeometry.Scales.covering_series {R : ℝ} (hR : 128 ≤ R) :
+  Summable (IPGeometry.Scales.coverTerm R) ∧ ∑' (i : ℕ), IPGeometry.Scales.coverTerm R i ≤ 7 / 16
+IPGeometry.GaussianTree.tree_bound {p : IPGeometry.GaussianTree.Parameters} {s : IPGeometry.GaussianTree.State p}
+  {r : IPGeometry.GaussianTree.Report} (h : IPGeometry.GaussianTree.Recurrence s r) (root : r.phi ≤ 2) :
+  r.depth ≤ p.maxDepth ∧
+    (∀ (i : ℕ), r.level i ≤ p.maxLevel) ∧ ↑r.nodes ≤ r.total ∧ r.total ≤ (↑p.maxDepth + 1) * p.maxLevel
+IPGeometry.GaussianTree.enumeration_bound {p : IPGeometry.GaussianTree.Parameters} {s : IPGeometry.GaussianTree.State p}
+  {r : IPGeometry.GaussianTree.Report} (h : IPGeometry.GaussianTree.Recurrence s r) (root : r.phi ≤ 2) (i : ℕ) {d : ℕ}
+  (hd : d ≤ p.n) : p.B ^ d * r.level i ≤ 2 * Real.exp ((Real.log p.B + p.constant) * ↑p.n)
+IPGeometry.Nested.scheduled_bound {U : IPGeometry.Nested.Sections} {p : IPGeometry.Nested.Params} {cost : ℝ} {n L : ℕ}
+  (run :
+    IPGeometry.Nested.Run p (Finset.range (IPGeometry.Nested.height n L + 1)) n
+      (IP.NestedCost.root n (IP.NestedCost.prices p.G p.F 1 (IPGeometry.Nested.height n L))) U cost)
+  (hproper : ∀ i < IPGeometry.Nested.height n L, U.val i = 1)
+  (htop : U.val (IPGeometry.Nested.height n L) ≤ (2 ^ L) ^ n) :
+  cost ≤ (↑((n * L + 2) * n) + 1) * 2 * (↑p.B.val * 3 ^ IP.NestedCost.coefficient p.G p.F) ^ n
+Checked dependencies of 4929 declarations in 115 project modules. Only standard Lean axioms occur.
+All geometric computation regressions passed.
