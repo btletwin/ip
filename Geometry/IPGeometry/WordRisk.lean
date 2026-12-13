@@ -21,9 +21,30 @@ def run (r : ℕ) (step : α → Bits → α) : ℕ → α → Bits → α
   | 0, a, _ => a
   | i+1, a, w => run r step i (step a (w.take r)) (w.drop r)
 
+theorem run_succ (r : ℕ) (step : α → Bits → α) (i : ℕ) (a : α) (w : Bits) :
+    run r step (i+1) a w = run r step i (step a (w.take r)) (w.drop r) := rfl
+
 def AllGood (r : ℕ) (step : α → Bits → α) (ok : α → Bits → Prop) : ℕ → α → Bits → Prop
   | 0, _, _ => True
   | i+1, a, w => ok a (w.take r) ∧ AllGood r step ok i (step a (w.take r)) (w.drop r)
+
+theorem AllGood.succ {r i : ℕ} {step : α → Bits → α} {ok : α → Bits → Prop}
+    {a : α} {w : Bits} (h : AllGood r step ok (i+1) a w) :
+    ok a (w.take r) ∧ AllGood r step ok i (step a (w.take r)) (w.drop r) := h
+
+/-- Every prefix uses the same blocks and states as the planned run. -/
+theorem AllGood.prefix {r i : ℕ} {step : α → Bits → α} {ok : α → Bits → Prop}
+    {a : α} {w : Bits} (h : AllGood r step ok i a w) :
+    ∀ j ≤ i, AllGood r step ok j a w := by
+  induction i generalizing a w with
+  | zero =>
+    intro j hj
+    obtain rfl := Nat.eq_zero_of_le_zero hj
+    exact h
+  | succ i ih =>
+    rintro (_ | j) hj
+    · trivial
+    · exact ⟨h.1, ih h.2 j (Nat.le_of_succ_le_succ hj)⟩
 
 private theorem lengths {i r : ℕ} {w : Bits} (h : w.length = (i+1)*r) :
     (w.take r).length = r ∧ (w.drop r).length = i*r := by

@@ -19,7 +19,7 @@ def opposite (Q R : Mat m) (c : ℝ) : Mat m :=
 
 theorem eval_opposite (Q R : Mat m) (c : ℝ) (x : Vec m) :
     eval (opposite Q R c) x = (c*eval Q x - eval R x)/(c-1) := by
-  simp only [eval,opposite, div_mul_eq_mul_div, sub_mul, mul_assoc, sum_div,
+  simp only [eval,opposite, div_mul_eq_mul_div, sub_mul, mul_assoc, ← sum_div,
     sum_sub_distrib, mul_sum]
 
 theorem opposite_test (hm : 0 < m) (hd : 0 < d) (hq : Regular d Q) (hr : Traced R) :

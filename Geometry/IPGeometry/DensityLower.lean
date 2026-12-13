@@ -40,7 +40,7 @@ theorem nd_pow (d : Basis m) (hm : 0 < m) : nd d ^ m = detAbs d :=
 theorem base_mem (e : Basis m) (hm : 0 < m) : nd (dualBasis e) ∈ determinants e := by
   refine ⟨m,hm,e,LinearMap.id,?_,?_,rfl⟩
   · intro i j
-    simp [Pi.single_apply]
+    by_cases hij : i = j <;> simp [Pi.single_apply, hij, eq_comm]
   · intro x hx
     have he : lift (LinearMap.id : Vec m →ₗ[ℝ] Vec m) x = x := by
       funext i

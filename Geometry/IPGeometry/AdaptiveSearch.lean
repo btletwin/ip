@@ -87,19 +87,31 @@ theorem successful_bound (hm : 0 < m) (he : Represents A e) (J k i : ℕ) :
     obtain ⟨a,_,_,hr,_⟩ := success_step hm hf hs
     exact ⟨family f a,hr⟩
 
+private theorem walk_zero (J k : ℕ) (A : Entries m) (w : Bits) :
+    walk J k 0 A w = A := rfl
+
+theorem walk_succ (J k j : ℕ) (A : Entries m) (w : Bits) :
+    walk J k (j+1) A w = walk J k j (advance J k A (w.take (block m J k)))
+      (w.drop (block m J k)) := WordRisk.run_succ _ _ _ _ _
+
+private theorem successful_succ (h : successful J k (i+1) A w) :
+    success J k A (w.take (block m J k)) ∧
+    successful J k i (advance J k A (w.take (block m J k))) (w.drop (block m J k)) :=
+  WordRisk.AllGood.succ h
+
 theorem successful_prefix (hm : 0 < m) (he : Represents A e)
     (h : successful J k i A w) :
     ∃ (j : ℕ) (f : Basis m), j ≤ i ∧ Represents (walk J k j A w) f ∧
       (j = i ∨ Interior f) ∧ factor J ^ j * fullValue e ≤ fullValue f := by
   induction i generalizing A w e with
-  | zero => exact ⟨0,e,le_rfl,he,Or.inl rfl,by simp⟩
+  | zero => exact ⟨0,e,le_rfl,by rwa [walk_zero],Or.inl rfl,by simp⟩
   | succ i ih =>
-    rw [successful,WordRisk.AllGood] at h
-    obtain ⟨a,_,_,hr,_,hkeep⟩ := success_step hm he h.1
+    obtain ⟨now,tail⟩ := successful_succ h
+    obtain ⟨a,_,_,hr,_,hkeep⟩ := success_step hm he now
     rcases hkeep with hfull | hkeep
-    · exact ⟨0,e,Nat.zero_le _,he,Or.inr hfull,by simp⟩
-    obtain ⟨j,f,hj,hf,hend,hv⟩ := ih hr h.2
-    refine ⟨j+1,f,Nat.succ_le_succ hj,hf,hend.imp_left (congrArg Nat.succ),?_⟩
+    · exact ⟨0,e,Nat.zero_le _,by rwa [walk_zero],Or.inr hfull,by simp⟩
+    obtain ⟨j,f,hj,hf,hend,hv⟩ := ih hr tail
+    refine ⟨j+1,f,Nat.succ_le_succ hj,by rwa [walk_succ],hend.imp_left (congrArg Nat.succ),?_⟩
     rw [pow_succ,mul_assoc]
     exact (mul_le_mul_of_nonneg_left hkeep (pow_nonneg (factor_pos J).le _)).trans hv
 

@@ -47,6 +47,27 @@ import IPGeometry
 #check IPGeometry.RealSelection.search_bound
 #check IPGeometry.IndexTwo.phase_exists
 #check IPGeometry.IndexTwo.Run.prefix_bound
+#check IPGeometry.Search.phase_endpoint
+#check IPGeometry.Search.phase_retention
+#check IPGeometry.Search.phase_prefix_bound
+#check IPGeometry.Search.phase_duality
+#check IPGeometry.PhaseSaturation.compute_spec
+#check IPGeometry.PhaseSaturation.phase_short
+#check IPGeometry.PhaseSaturation.phase_rank
+#check IPGeometry.PhaseSaturation.phaseGram_form
+#check IPGeometry.Search.adaptive_stop
+#check IPGeometry.Density.near_minimizing_section
+#check IPGeometry.GaussianTest.scan_spec
+#check IPGeometry.GaussianMetric.next_spec
+#check IPGeometry.GaussianPrice.stretch_transition
+#check IPGeometry.GaussianProfile.gram_stretch
+#check IPGeometry.GaussianProfile.mem_next_iff
+#check IPGeometry.GaussianProfile.state_change
+#check IPGeometry.PrimitiveBasis.saturation_real_iff
+#check IP.IntegralFiber.radius_queryBits
+#check IPGeometry.NestedCuts.terminal_cover
+#check IPGeometry.NestedCuts.FiberEnvelope.ofSlices
+#check IPGeometry.NestedCuts.FiberData.outerPiece
 #check IPGeometry.PiBounds.estimate_spec
 #check IPGeometry.CoveringGoals
 #print axioms IPGeometry.covering_reduction

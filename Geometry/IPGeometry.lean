@@ -2,6 +2,12 @@ import IPGeometry.GaussianMain
 import IPGeometry.MultipleRecursionMain
 import IPGeometry.CoveringMain
 import IPGeometry.SearchMain
+import IPGeometry.PhaseSaturation
+import IPGeometry.SectionDensity
+import IPGeometry.GaussianProfile
+import IPGeometry.PrimitiveBasis
+import IPGeometry.FiberSize
+import IPGeometry.NestedCuts
 import IPGeometry.SampleSize
 import IPGeometry.PhasePrefix
 import IPGeometry.Acceptance

@@ -1,16 +1,16 @@
 # Integer programming in Lean 4
 
-**The exact solvers compile. The two full bit-time theorems remain open.** Both formalizations start with the requested running-time statement. The project proves the reductions to local implementation obligations. It also proves unrestricted correctness of two coordinate solvers and verifies a shared randomized lattice-search subroutine.
+**The exact solvers compile. The two full bit-time theorems remain open.** Both formalizations start with the requested running-time statement. The project proves the reductions to local implementation obligations. It proves unrestricted correctness of two executable solvers that branch on integer projections, and verifies a shared randomized lattice-search phase.
 
 ## Verification status
 
-The [audited snapshot](https://github.com/btletwin/ip/tree/74f25b5c3c3adc0398d947c757659ea09d9f66d0) is also available as a [ZIP](IntegerProgramming-Lean.zip). Its [verification transcript](verification.txt) covers 115 project modules and 52 regression tests.
+The [earlier audited snapshot](https://github.com/btletwin/ip/tree/74f25b5c3c3adc0398d947c757659ea09d9f66d0) is also available as a [ZIP](IntegerProgramming-Lean.zip). Its [verification transcript](verification.txt) covers 115 project modules and 52 regression tests.
 
-The working tree adds 29 files in [Geometry/IPGeometry](Geometry/IPGeometry) outside the audited import list. Of those, 21 compiled individually, including [OptimizerRange](Geometry/IPGeometry/OptimizerRange.lean) and [RetainingMove](Geometry/IPGeometry/RetainingMove.lean). Eight remain unverified and may fail to compile. They are `AdaptiveMain`, `AdaptiveSearch`, `CellIntegral`, `CellVariation`, `DensityLower`, `Stability`, `TraceCone` and `Voronoi`. Running `./check.sh` checks the imported project and its tests. It does not check these 29 additional files.
+Run `./check.sh` for this checkout. The library imports and audits the 29 geometry modules added after the archived snapshot, including the adaptive search and the Voronoi first-variation proofs.
 
 ## Start here
 
-[IPGeometry.Goal](Geometry/IPGeometry.lean) requests both algorithms with a uniform single-exponential clock. [IPGeometry.CoveringGoals](Geometry/IPGeometry.lean) records the two geometric prerequisites. [IP.main](IP.lean) proves the unconditional guarantees currently available for the executable coordinate solvers. [IP.answers](IP.lean) extracts the decision, witness and optimization specifications from those guarantees.
+[IPGeometry.Goal](Geometry/IPGeometry.lean) requests both algorithms with a uniform single-exponential clock. [IPGeometry.CoveringGoals](Geometry/IPGeometry.lean) records the two geometric prerequisites. [IP.main](IP.lean) proves the unconditional guarantees currently available for the executable solvers. [IP.answers](IP.lean) extracts the decision, witness and optimization specifications from those guarantees.
 
 | Read from top to bottom | Gaussian fibers | Multiple recursion |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ The theorem [IP.main](IP.lean) applies to every dimension, every finite list of 
 * [Recovery.run](IP/Recovery.lean) carries the answer, the number of bounded feasibility queries and the maximum query payload. For dimension `n` and binary payload `L = IP.BitSize.input p c`, the number is exactly `3 + 2L + 2n(L+1)`. Each query uses at most `5(L+1) + (2L+2)(L+1)(2L+2)` bits in the defined encoding. The cost of answering each query remains separate.
 * [Box.lean](IP/Box.lean) proves a finite radius for unrestricted signed systems by rounding points and slacks along a segment and applying a pigeonhole argument. After clearing denominators the radius is the product of the row terms `1 + |b| + ∑ᵢ |aᵢ|`, minus one. [BitSize.lean](IP/BitSize.lean) controls its binary width.
 
-The project uses structural and well-founded recursion, pattern matching and decidable tests. The authored Lean sources contain no explicit `if … then … else` expressions. The analytic package uses noncomputable real integrals. The executable solvers are in the root package.
+The executable searches use structural and well-founded recursion over integer and rational data. The analytic package uses noncomputable real integrals. The executable solvers are in the root package.
 
 ### Example
 
@@ -101,7 +101,17 @@ Here `m` is the lattice rank. The value is the maximum, over positive semidefini
 
 For one estimate let `d = 1000*(J+1)`, `w = m² * (1 + floor(log₂(2*d²*m²+1)))` and `r = 1 + floor(log₂(20*d))`. The proof uses `64*d²*(w+k+1)` draws of `m*r` bits each. [Estimator.table_coin_bound](Geometry/IPGeometry/SampleSize.lean) bounds the total for an entire table by `2^35 * (m+J+k+2)^7` bits. [Smoke.lean](Geometry/Smoke.lean) tests small exact computations, including a sample at 2/3 with value 1/9 on the unit lattice.
 
-**Cost limitation.** The reference search enumerates `(16*d*m^4+m+1)^(m²)` matrix candidates. Closest-vector search enumerates `(2*K+1)^m` translations, with `K` depending on the magnitudes of the basis and its inverse. These searches exceed the paper's budget. The project also proves two ingredients of a faster ellipsoid implementation. A supporting matrix gives a separating inequality at each query, and the near-optimal region contains a ball with an explicit radius. A complete sublattice search still needs the local geometric comparison, efficient basis reduction and saturation across phases.
+**Cost limitation.** The reference search enumerates `(16*d*m^4+m+1)^(m²)` matrix candidates. Closest-vector search enumerates `(2*K+1)^m` translations, with `K` depending on the magnitudes of the basis and its inverse. These searches exceed the paper's budget. The project also proves two ingredients of a faster ellipsoid implementation. A supporting matrix gives a separating inequality at each query, and the near-optimal region contains a ball with an explicit radius. A full bit-time proof still needs efficient value estimation and a verified fast basis reduction. The determinant comparison uses the symmetric slicing bound. The phase and saturation results below describe the available implementations.
+
+## Verified projection and lattice operations
+
+* Both bounded entry points inspect opposite rows for an empty or singleton lattice layer. Euclidean column operations compute the projected spacing for any integer normal, including nonprimitive ones. A singleton gives one lower-dimensional problem with every original box face enforced. For wider intervals a row-induced integer shear is used when it shrinks the first-coordinate candidate count. The solver tries its center certificate before traversing a multi-value shear. [IntegralFiber](IP/IntegralFiber.lean), [ThinStrip](IP/ThinStrip.lean), [Oblique](IP/Oblique.lean)
+* Given the rows of a higher-rank projection and their target values, `LatticeFiber.solve` returns a parametrization of every integral lift or proves the fiber empty. Taking two integer kernels gives independent generators for the primitive closure. The real-span theorem proves equality with all ambient lattice points in the span for arbitrary input columns, including dependent columns. [LatticeFiber](IP/LatticeFiber.lean), [PrimitiveBasis](Geometry/IPGeometry/PrimitiveBasis.lean)
+* The Gaussian block scan either verifies all estimated thresholds or returns rational coordinates of a direction to stretch. The rounded Gram update realizes that stretch in an arbitrary basis. Its recurrence proof uses a bound on the matrix estimation error, a gap for proper sections and a determinant-profile gain. [GaussianTest](Geometry/IPGeometry/GaussianTest.lean), [GaussianMetric](Geometry/IPGeometry/GaussianMetric.lean), [GaussianPrice](Geometry/IPGeometry/GaussianPrice.lean)
+* The nested cut routine constructs one central polyhedron and one exterior piece per row per dyadic shell. Its terminal cover and residual-mass estimates feed the outer-piece recurrence under explicit hypotheses on the center, envelope and section volumes. [Rational cuts](IP/NestedCuts.lean), [geometric estimates](Geometry/IPGeometry/NestedCuts.lean)
+* For one elimination with an arbitrary row, the child box radius has binary length at most `Q + 4Q(Q+1)`, where `Q` is the parent query's bit length. This controls the integer coordinate expansion in that elimination. [FiberSize](Geometry/IPGeometry/FiberSize.lean)
+* For the Gaussian stretch, the determinant multiplier of each dual section is computed from the squared length of the projection of the stretch direction onto its span. A maximizing section containing the direction gains the entire logarithmic step, even after outward rounding of the primal metric. [GaussianProfile](Geometry/IPGeometry/GaussianProfile.lean)
+* For the shared lattice search, the rational input determines the first strict determinant-threshold crossing. The same sampled masks update the primal and dual bases, and one success event controls all earlier stopping choices. Given integer coordinates of a reduced terminal basis, the phase computes the retained prefix and its primitive closure in the starting lattice. The Voronoi-cell covariance identity gives a near-minimal normalized determinant under the stated symmetric slicing bound. [AdaptivePhase](Geometry/IPGeometry/AdaptivePhase.lean), [PhaseSaturation](Geometry/IPGeometry/PhaseSaturation.lean), [SectionDensity](Geometry/IPGeometry/SectionDensity.lean)
 
 ## General geometric prerequisites
 
@@ -133,11 +143,13 @@ The precise all-dimensional targets [Averaged and Stable](Geometry/IPGeometry/Co
 
 [GaussianTree.tree_bound](Geometry/IPGeometry/GaussianTree.lean) bounds depth, level mass, node count and total mass of a tree satisfying the local inequalities in `Recurrence`. Its per-level bound is `2 exp(C n)` with a constant independent of the number of scales. [Nested.scheduled_bound](Geometry/IPGeometry/Nested.lean) gives an explicit polynomial prefactor times a fixed base to the power `n` for a `Run` satisfying local section estimates and the root bounds. The Std package also contains rational versions of the two accounts.
 
-[ProjectionSize.exponential_projection](IP/ProjectionSize.lean) proves a concrete obstruction for the two coordinate implementations. Take the equation `2(x+y) = 2·2^k+1` as two inequalities. It is infeasible over the integers. With the automatically computed radius the bounded query uses at most `4k+28` bits, yet both projected candidate lists contain at least `2^k+2` integers. This holds for either Gaussian coordinate order and every nested height. The theorem counts candidates before recursive feasibility checks. The oblique coordinate `x+y` would immediately detect the obstruction. This example concerns the implemented coordinate searches only.
+The existing coordinate candidate lists for the equation `2(x+y) = 2·2^k+1` can contain at least `2^k+2` integers on a query of at most `4k+28` bits. Both bounded entry points now test the projected lattice before generating such a list. The theorem `reject_before_branch` proves that the dispatcher returns false for every radius and every choice of fallback and center test. [ProjectionSize](IP/ProjectionSize.lean)
 
-A large candidate list is compatible with the polynomial query guarantees in `IP.main`. Neither recurrence is asserted for those searches. A bit-time analysis must charge the work inside each query.
+The polynomial query guarantees in `IP.main` count calls. Establishing either single-exponential bit-time theorem still requires bounding the work inside those calls.
 
 ### Remaining proof obligations
+
+Gaussian Theorem 1.1 and nested Theorem 1.2 formulate conditional runtime results. In the longer *Integer Programming in Single-Exponential Time* manuscript, Theorem 2.1 states the averaged-covering result and Theorem 1.2 states the stable isotropic cover. The latter also appears as Theorem 1.1 in *Isotropic Convex Bodies and Stable Lattice Coverings*. The nested draft separately cites Chapter 3 of the *Integer Programming Compendium* for constructions behind §2.4. In Lean, the covering goals and the machine construction goals are distinct.
 
 1. Extend the covering arguments beyond boxes to the full averaged covering problem in the Gaussian draft and the stable isotropic covering required by the nested draft. The long manuscript and the isotropic-coverings manuscript describe analytic arguments that are not fully formalized here.
 2. Establish the general branch, exposure, transfer and section-mass estimates for actual geometric states. In particular, coordinate boxes can lose correlations in the original inequalities.
